@@ -4,12 +4,15 @@
   --ink: #1c2333;
   --muted: #5c667a;
   --line: #d8dee8;
+  --surface-2: #e4e9f1;
   --accent: #2f6fde;
   --float: #148a68;
   --float-bg: #e3f5ee;
   --sink: #c8502f;
   --sink-bg: #fbe9e3;
   --shadow: 0 1px 2px rgba(20, 30, 50, .06), 0 4px 16px rgba(20, 30, 50, .06);
+  --shadow-lift: 0 14px 34px rgba(20, 30, 50, .22);
+  --font-story: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
   color-scheme: light;
 }
 
@@ -20,12 +23,14 @@
     --ink: #e6eaf2;
     --muted: #9aa4b8;
     --line: #2c3442;
+    --surface-2: #262e3c;
     --accent: #6d9cf0;
     --float: #3cc39a;
     --float-bg: #173329;
     --sink: #ef7d5c;
     --sink-bg: #3a2119;
     --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 16px rgba(0, 0, 0, .25);
+    --shadow-lift: 0 14px 34px rgba(0, 0, 0, .5);
     color-scheme: dark;
   }
 }
@@ -175,7 +180,7 @@ kbd {
 .timer { flex: 1; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .timer span { display: block; height: 100%; width: 0; background: var(--accent); }
 
-.next, .link {
+.next {
   font: inherit;
   cursor: pointer;
 }
@@ -189,21 +194,83 @@ kbd {
 }
 .next kbd { opacity: .8; }
 
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
-.stats span { display: block; font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.stats small { color: var(--muted); font-size: .8rem; }
+.toggle { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--muted); font-size: .9rem; }
 
-.score-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-  font-size: .9rem;
+/* ---------- Pill buttons & segmented control (same look as Order the Tiles) ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 9px 18px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--card); color: var(--ink);
+  font: 600 1rem system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer;
 }
-.toggle { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--muted); }
-.link { border: 0; background: none; color: var(--accent); padding: 0; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.quiet { padding: 6px 14px; font-size: .9rem; color: var(--muted); }
+.seg-group { display: inline-flex; padding: 4px; gap: 2px; background: var(--surface-2); border-radius: 999px; }
+.seg {
+  border: 0; background: transparent; border-radius: 999px; padding: 6px 14px;
+  font: 600 .95rem system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--muted); cursor: pointer;
+}
+.seg[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+
+/* ---------- Stats (big number over a small uppercase label) ---------- */
+.stat { display: flex; flex-direction: column; align-items: center; }
+.stat-value { font-size: clamp(1.8rem, 6vw, 2.4rem); line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat-label { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.stat.good .stat-value { color: var(--float); }
+.stat.bad .stat-value { color: var(--sink); }
+
+/* ---------- Timed round card ---------- */
+.round h2 { margin: 0 0 10px; font-size: 1.25rem; }
+.round-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.round-note { margin: 10px 0 0; font-size: .85rem; color: var(--muted); }
+.round-live { display: none; align-items: center; justify-content: space-between; gap: 8px; }
+.round-live .stat-value { font-size: 2rem; }
+.clock-stat .stat-value { min-width: 3.2ch; text-align: center; }
+.clock-stat.urgent .stat-value { color: var(--sink); }
+.round .toggle { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+body.in-round .round-setup { display: none; }
+body.in-round .round-live { display: flex; }
+.levels button:disabled { opacity: .45; cursor: not-allowed; }
+.levels button:disabled:hover { color: var(--muted); }
+.levels button[aria-pressed="true"]:disabled { opacity: 1; }
+
+/* ---------- End-of-round overlay (same look as Order the Tiles' win box) ---------- */
+.overlay {
+  position: fixed; inset: 0; z-index: 200;
+  display: grid; place-items: center; padding: 16px;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  backdrop-filter: blur(3px);
+  animation: fade-in .35s ease both;
+}
+.overlay[hidden] { display: none; }
+.overlay.leaving { animation: fade-out .25s ease both; }
+.win {
+  width: min(100%, 560px);
+  padding: 36px 28px 28px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 24px;
+  box-shadow: var(--shadow-lift); text-align: center;
+  animation: rise-in .5s cubic-bezier(.2, .8, .3, 1) both;
+}
+.win h2 {
+  margin: 0;
+  font: 700 clamp(2.6rem, 9vw, 4rem)/1.05 var(--font-story);
+  color: var(--accent); letter-spacing: -.01em;
+}
+.win-stats { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 12px 28px; margin: 24px 0 8px; }
+.win-stats .stat-value { font-size: clamp(2.4rem, 8vw, 3.2rem); }
+.stat-vs { font: italic 1.1rem var(--font-story); color: var(--muted); }
+.win-mode { margin: 8px 0 24px; color: var(--muted); }
+.win-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(16px) scale(.97); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
 
 .ref summary { cursor: pointer; font-weight: 600; }
 .ref table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .9rem; font-variant-numeric: tabular-nums; }

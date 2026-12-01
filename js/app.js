@@ -15,7 +15,8 @@
   const HANG_GAP = 70;       // object bottom sits this far above the surface while hanging
   const G = 1300;            // "slow-motion" gravity, px/s²
   const CA = 0.5;            // added-mass coefficient
-  const DWELL = 6;           // seconds the result stays up before auto-advancing
+  const DWELL = 6;           // seconds the result stays up before auto-advancing (practice)
+  const ROUND_DWELL = 3;     // shorter during a timed round, so time goes on answering
   const SUBSTEP = 1 / 240;
 
   const LIQUIDS = {
@@ -750,7 +751,8 @@
   // Game state
   // ---------------------------------------------------------------------------
   let level = clamp(+store.get('level', 1) || 1, 1, 5);
-  let scores = store.get('scores', {}) || {};
+  let roundSecs = [60, 120, 180].includes(store.get('roundSecs', 60)) ? store.get('roundSecs', 60) : 60;
+  let round = null; // { secs, endAt, correct, wrong, pending } while a timed round is running
   let problem = null, body = null;
   let state = 'idle';   // lowering | ready | falling | settled | leaving
   let stateT = 0;       // time in current state
@@ -770,18 +772,74 @@
     given: $('given'), btnFloat: $('btnFloat'), btnSink: $('btnSink'), result: $('result'),
     verdict: $('verdict'), explain: $('explain'), timerBar: $('timerBar'), btnNext: $('btnNext'),
     levelDesc: $('levelDesc'), auto: $('autoAdvance'),
-    scCorrect: $('scCorrect'), scTotal: $('scTotal'), scStreak: $('scStreak'), btnReset: $('btnReset'),
+    btnStart: $('btnStart'), btnStop: $('btnStop'), clock: $('clock'), tCorrect: $('tCorrect'), tWrong: $('tWrong'),
+    over: $('roundOver'), rateCorrect: $('rateCorrect'), rateWrong: $('rateWrong'), overSummary: $('overSummary'),
+    btnAgain: $('btnAgain'), btnDone: $('btnDone'),
   };
 
-  function levelScore() {
-    return (scores[level] ||= { correct: 0, total: 0, streak: 0 });
+  // ---------------------------------------------------------------------------
+  // Timed rounds: score = correct per minute vs incorrect per minute
+  // ---------------------------------------------------------------------------
+  const fmtClock = (secs) => `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+  const perMinute = (n, secs) => { const v = n / (secs / 60); return v >= 10 ? String(Math.round(v)) : v.toFixed(1); };
+
+  function setRoundSecs(secs) {
+    roundSecs = secs;
+    store.set('roundSecs', secs);
+    for (const b of document.querySelectorAll('.seg[data-secs]')) b.setAttribute('aria-pressed', String(+b.dataset.secs === secs));
+    el.clock.textContent = fmtClock(secs);
   }
 
-  function renderScore() {
-    const s = levelScore();
-    el.scCorrect.textContent = s.correct;
-    el.scTotal.textContent = s.total;
-    el.scStreak.textContent = s.streak;
+  function renderTally() {
+    el.tCorrect.textContent = round.correct;
+    el.tWrong.textContent = round.wrong;
+  }
+
+  function startRound() {
+    closeOverlay();
+    // The clock starts when the first object is ready to answer (endAt is set then).
+    round = { secs: roundSecs, endAt: null, correct: 0, wrong: 0, pending: null, lastShown: -1 };
+    document.body.classList.add('in-round');
+    for (const b of document.querySelectorAll('#levels button')) b.disabled = true;
+    el.clock.textContent = fmtClock(round.secs);
+    el.clock.parentElement.classList.remove('urgent');
+    renderTally();
+    leave(); // fresh object for the start of the round
+  }
+
+  function finishRound(showResults) {
+    const r = round;
+    if (!r) return;
+    if (r.pending) r[r.pending]++; // an answer given before time ran out still counts
+    round = null;
+    document.body.classList.remove('in-round');
+    for (const b of document.querySelectorAll('#levels button')) b.disabled = false;
+    if (!showResults) return;
+    el.rateCorrect.textContent = perMinute(r.correct, r.secs);
+    el.rateWrong.textContent = perMinute(r.wrong, r.secs);
+    const mins = r.secs / 60;
+    el.overSummary.textContent =
+      `Level ${level} · ${mins}-minute round · ${r.correct} correct, ${r.wrong} incorrect`;
+    el.over.classList.remove('leaving');
+    el.over.hidden = false;
+    el.btnAgain.focus();
+  }
+
+  function closeOverlay() {
+    if (el.over.hidden || el.over.classList.contains('leaving')) return;
+    el.over.classList.add('leaving');
+    setTimeout(() => { el.over.hidden = true; el.over.classList.remove('leaving'); }, 250);
+  }
+
+  function tickRound(now) {
+    if (!round || round.endAt === null) return;
+    const left = Math.max(0, Math.ceil((round.endAt - now) / 1000));
+    if (left !== round.lastShown) {
+      round.lastShown = left;
+      el.clock.textContent = fmtClock(left);
+      el.clock.parentElement.classList.toggle('urgent', left <= 10);
+    }
+    if (now >= round.endAt) finishRound(true);
   }
 
   function setLevel(n) {
@@ -793,7 +851,6 @@
     }
     el.levelDesc.textContent = LEVELS[n];
     liquidOverride = null;
-    renderScore();
     if (body && state !== 'idle') leave(); else newProblem();
   }
 
@@ -849,6 +906,8 @@
     el.explain.innerHTML = '';
     el.timerBar.style.width = '0';
     el.btnNext.hidden = true;
+    // Recorded now, so an answer given just before time runs out still counts; shown when revealed.
+    if (round) round.pending = (c === 'float') === problem.floats ? 'correct' : 'wrong';
     if (state === 'ready') release();
   }
 
@@ -861,11 +920,7 @@
     setState('settled');
     dwellT = 0;
     const correct = (choice === 'float') === problem.floats;
-    const s = levelScore();
-    s.total++;
-    if (correct) { s.correct++; s.streak++; } else s.streak = 0;
-    store.set('scores', scores);
-    renderScore();
+    if (round && round.pending) { round[round.pending]++; round.pending = null; renderTally(); }
 
     el.verdict.className = 'verdict ' + (correct ? 'good' : 'bad');
     el.verdict.textContent = correct
@@ -892,8 +947,12 @@
         body.yb = -10 + (hangY() + 10) * e;
         hookY = body.yb - body.h - 8;
         if (u >= 1) {
+          if (round && round.endAt === null) round.endAt = performance.now() + round.secs * 1000;
           if (choice) release();
-          else { setState('ready'); el.btnFloat.disabled = el.btnSink.disabled = false; }
+          else {
+            setState('ready');
+            el.btnFloat.disabled = el.btnSink.disabled = false;
+          }
         }
         break;
       }
@@ -913,9 +972,10 @@
           settleT = atRest ? settleT + dt : 0;
           if (settleT > (problem.floats ? 0.25 : 0.5) || stateT > 16) reveal();
         } else if (el.auto.checked) {
+          const dwell = round ? ROUND_DWELL : DWELL;
           dwellT += dt;
-          el.timerBar.style.width = `${Math.min(100, (dwellT / DWELL) * 100)}%`;
-          if (dwellT >= DWELL) leave();
+          el.timerBar.style.width = `${Math.min(100, (dwellT / dwell) * 100)}%`;
+          if (dwellT >= dwell) leave();
         } else {
           el.timerBar.style.width = '0';
         }
@@ -945,6 +1005,7 @@
     const dt = Math.min(1 / 30, (now - last) / 1000);
     last = now;
     update(dt);
+    tickRound(now);
     render();
     requestAnimationFrame(frame);
   }
@@ -955,24 +1016,30 @@
   el.btnFloat.addEventListener('click', () => answer('float'));
   el.btnSink.addEventListener('click', () => answer('sink'));
   el.btnNext.addEventListener('click', () => { if (state === 'settled') leave(); });
-  el.btnReset.addEventListener('click', () => {
-    scores[level] = { correct: 0, total: 0, streak: 0 };
-    store.set('scores', scores);
-    renderScore();
-  });
+  el.btnStart.addEventListener('click', startRound);
+  el.btnStop.addEventListener('click', () => finishRound(false));
+  el.btnAgain.addEventListener('click', startRound);
+  el.btnDone.addEventListener('click', closeOverlay);
+  for (const b of document.querySelectorAll('.seg[data-secs]')) {
+    b.addEventListener('click', () => setRoundSecs(+b.dataset.secs));
+  }
   el.auto.checked = store.get('auto', true);
   el.auto.addEventListener('change', () => store.set('auto', el.auto.checked));
   for (const b of document.querySelectorAll('#levels button')) {
-    b.addEventListener('click', () => setLevel(+b.dataset.level));
+    b.addEventListener('click', () => { if (!round) setLevel(+b.dataset.level); });
   }
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
+    if (!el.over.hidden) { // results box is open: only its own keys
+      if (k === 'escape') closeOverlay();
+      return; // Enter/Space activate the focused button natively
+    }
     if (k === 'f') answer('float');
     else if (k === 's') answer('sink');
     else if (k === 'l') cycleLiquid();
     else if ((k === 'n' || k === 'enter') && state === 'settled') { e.preventDefault(); leave(); }
-    else if (k >= '1' && k <= '5') setLevel(+k);
+    else if (k >= '1' && k <= '5' && !round) setLevel(+k);
   });
   window.addEventListener('resize', resizeCanvas);
 
@@ -996,6 +1063,7 @@
   window.FloatOrSink = { makeProblem, withLiquid, makeBody, SHAPES, LIQUIDS };
 
   resizeCanvas();
+  setRoundSecs(roundSecs);
   setLevel(level);
   requestAnimationFrame((t) => { last = t; frame(t); });
 })();

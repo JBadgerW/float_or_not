@@ -17,6 +17,16 @@ comes to rest.
 | 4 | Dimensions and mass (cm or m; g or kg) | Fresh water, sea water, or mercury |
 | 5 | Dimensions and mass (in or ft; oz or lb) | Fresh water, sea water, or mercury |
 
+## Timed rounds
+
+Choose a 1-, 2- or 3-minute round and press **Start round**. The clock starts when the first object
+is ready, the level is locked for the round, and the result appears more quickly (3 s instead of 6 s)
+so the time goes on answering. When time runs out, the score is shown as **correct per minute vs
+incorrect per minute**. An answer clicked before the buzzer counts even if the object is still
+falling. Outside a round, answers are practice and aren't scored.
+
+## Notes
+
 All answers are computed from the rounded numbers shown on screen. Objects too close to the
 liquid's density (within about 1–2%) are never generated, so every problem has a clear answer.
 

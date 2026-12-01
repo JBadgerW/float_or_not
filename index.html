@@ -29,6 +29,28 @@
     </section>
 
     <aside class="panel">
+      <div class="card round" id="roundCard">
+        <div class="round-setup">
+          <h2>Timed round</h2>
+          <div class="round-controls">
+            <div class="seg-group" role="group" aria-label="Round length">
+              <button type="button" class="seg" data-secs="60">1 min</button>
+              <button type="button" class="seg" data-secs="120">2 min</button>
+              <button type="button" class="seg" data-secs="180">3 min</button>
+            </div>
+            <button type="button" class="btn primary" id="btnStart">Start round</button>
+          </div>
+          <p class="round-note">Until you start a round, answers are practice and aren’t scored.</p>
+        </div>
+        <div class="round-live" aria-live="polite">
+          <div class="stat clock-stat"><span class="stat-value" id="clock">1:00</span><span class="stat-label">left</span></div>
+          <div class="stat good"><span class="stat-value" id="tCorrect">0</span><span class="stat-label">correct</span></div>
+          <div class="stat bad"><span class="stat-value" id="tWrong">0</span><span class="stat-label">incorrect</span></div>
+          <button type="button" class="btn quiet" id="btnStop">Stop</button>
+        </div>
+        <label class="toggle"><input type="checkbox" id="autoAdvance" checked> Auto-advance to the next object</label>
+      </div>
+
       <div class="card question">
         <h2>Will it float or sink?</h2>
         <dl class="given" id="given"></dl>
@@ -44,18 +66,6 @@
         <div class="next-row">
           <div class="timer" aria-hidden="true"><span id="timerBar"></span></div>
           <button type="button" id="btnNext" class="next">Next <kbd>N</kbd></button>
-        </div>
-      </div>
-
-      <div class="card score">
-        <div class="stats">
-          <div><span id="scCorrect">0</span><small>correct</small></div>
-          <div><span id="scTotal">0</span><small>attempted</small></div>
-          <div><span id="scStreak">0</span><small>streak</small></div>
-        </div>
-        <div class="score-row">
-          <label class="toggle"><input type="checkbox" id="autoAdvance" checked> Auto-advance</label>
-          <button type="button" id="btnReset" class="link">Reset score</button>
         </div>
       </div>
 
@@ -90,6 +100,22 @@
       </details>
     </aside>
   </main>
+
+  <div class="overlay" id="roundOver" role="dialog" aria-modal="true" aria-labelledby="overTitle" hidden>
+    <div class="win">
+      <h2 id="overTitle">Time’s up!</h2>
+      <div class="win-stats">
+        <div class="stat good"><span class="stat-value" id="rateCorrect">0</span><span class="stat-label">correct / min</span></div>
+        <span class="stat-vs">vs</span>
+        <div class="stat bad"><span class="stat-value" id="rateWrong">0</span><span class="stat-label">incorrect / min</span></div>
+      </div>
+      <p class="win-mode" id="overSummary"></p>
+      <div class="win-actions">
+        <button type="button" class="btn primary" id="btnAgain">Play again</button>
+        <button type="button" class="btn" id="btnDone">Done</button>
+      </div>
+    </div>
+  </div>
 
   <script src="js/app.js"></script>
 </body>
