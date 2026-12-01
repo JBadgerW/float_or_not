@@ -184,7 +184,7 @@
   // ---------------------------------------------------------------------------
   // Problem generation
   // ---------------------------------------------------------------------------
-  const FLOAT_SHARE = 0.6; // floaters : sinkers ≈ 3 : 2
+  const FLOAT_SHARE = 0.5; // floaters : sinkers = 1 : 1
 
   function targetDensity(liq) {
     const L = LIQUIDS[liq].rho;
