@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Float or Sink?</title>
+  <meta name="description" content="A density and buoyancy physics activity: predict whether each object will float or sink, then watch it happen.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-level="1">
+  <header class="top">
+    <div class="brand">
+      <h1>Float or Sink?</h1>
+      <p>A density &amp; buoyancy challenge</p>
+    </div>
+    <nav class="levels" id="levels" aria-label="Choose a level">
+      <button type="button" data-level="1">Level 1</button>
+      <button type="button" data-level="2">Level 2</button>
+      <button type="button" data-level="3">Level 3</button>
+      <button type="button" data-level="4">Level 4</button>
+      <button type="button" data-level="5">Level 5</button>
+    </nav>
+  </header>
+  <p class="level-desc" id="levelDesc"></p>
+
+  <main class="layout">
+    <section class="stage" aria-label="Tank animation">
+      <canvas id="tank" width="800" height="560" role="img" aria-label="A tank of liquid with an object suspended above it"></canvas>
+    </section>
+
+    <aside class="panel">
+      <div class="card question">
+        <h2>Will it float or sink?</h2>
+        <dl class="given" id="given"></dl>
+        <div class="choices">
+          <button type="button" id="btnFloat" class="choice float">Float <kbd>F</kbd></button>
+          <button type="button" id="btnSink" class="choice sink">Sink <kbd>S</kbd></button>
+        </div>
+      </div>
+
+      <div class="card result" id="result" hidden>
+        <div class="verdict" id="verdict"></div>
+        <ol class="explain" id="explain"></ol>
+        <div class="next-row">
+          <div class="timer" aria-hidden="true"><span id="timerBar"></span></div>
+          <button type="button" id="btnNext" class="next">Next <kbd>N</kbd></button>
+        </div>
+      </div>
+
+      <div class="card score">
+        <div class="stats">
+          <div><span id="scCorrect">0</span><small>correct</small></div>
+          <div><span id="scTotal">0</span><small>attempted</small></div>
+          <div><span id="scStreak">0</span><small>streak</small></div>
+        </div>
+        <div class="score-row">
+          <label class="toggle"><input type="checkbox" id="autoAdvance" checked> Auto-advance</label>
+          <button type="button" id="btnReset" class="link">Reset score</button>
+        </div>
+      </div>
+
+      <details class="card ref">
+        <summary>Reference</summary>
+        <table>
+          <thead><tr><th>Liquid</th><th>g/cm³</th><th>kg/m³</th><th>lb/ft³</th></tr></thead>
+          <tbody>
+            <tr><td>Fresh water</td><td>1.00</td><td>1000</td><td>62.4</td></tr>
+            <tr><td>Sea water</td><td>1.025</td><td>1025</td><td>64.0</td></tr>
+            <tr><td>Mercury</td><td>13.6</td><td>13 600</td><td>849</td></tr>
+          </tbody>
+        </table>
+        <p class="ref-note">Density ρ = m ÷ V. An object floats if it is less dense than the liquid.</p>
+        <div class="formulas">
+          <h3>Volume formulas</h3>
+          <ul>
+            <li>Sphere: V = ⁴⁄₃πr³</li>
+            <li>Cube: V = s³</li>
+            <li>Rectangular prism: V = l × w × h</li>
+            <li>Triangular prism: V = ½ × b × h × L</li>
+            <li>Cylinder: V = πr²h</li>
+            <li>Cone: V = ⅓πr²h</li>
+            <li>Square pyramid: V = ⅓s²h</li>
+          </ul>
+          <h3 class="imperial-only">Conversions</h3>
+          <ul class="imperial-only">
+            <li>1 ft = 12 in &nbsp;·&nbsp; 1 ft³ = 1728 in³</li>
+            <li>1 lb = 16 oz</li>
+          </ul>
+        </div>
+      </details>
+    </aside>
+  </main>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

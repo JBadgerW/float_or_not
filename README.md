@@ -1,0 +1,39 @@
+# Float or Sink?
+
+A browser-based physics activity on density and buoyancy. Each round a randomly generated
+object (sphere, cube, rectangular/triangular prism, cylinder, cone, or square pyramid) hangs
+above a tank. Students predict **Float** or **Sink**. The object then drops in and either bobs to
+its equilibrium depth (submerged fraction = ρ_object / ρ_liquid) or sinks at a speed that grows
+with how much denser it is than the liquid. The worked solution appears once the object
+comes to rest.
+
+## Levels
+
+| Level | Given | Liquid |
+|---|---|---|
+| 1 | Density (g/cm³) | Fresh water |
+| 2 | Mass and volume (g, kg, cm³, mL, L, m³) | Fresh water |
+| 3 | Mass and volume | Sea water or mercury |
+| 4 | Dimensions and mass (cm or m; g or kg) | Fresh water, sea water, or mercury |
+| 5 | Dimensions and mass (in or ft; oz or lb) | Fresh water, sea water, or mercury |
+
+All answers are computed from the rounded numbers shown on screen. Objects too close to the
+liquid's density (within about 1–2%) are never generated, so every problem has a clear answer.
+
+Keyboard: **F** float, **S** sink, **N**/**Enter** next, **1–5** change level.
+
+## Hosting on GitHub Pages
+
+It's a static site with no build step:
+
+1. Push this folder to a GitHub repository.
+2. Go to **Settings → Pages**, and set **Source** to *Deploy from a branch*, branch `main`, folder `/ (root)`.
+3. The activity will be live at `https://<user>.github.io/<repo>/`.
+
+To try it locally, just open `index.html` in a browser, or run `python3 -m http.server`.
+
+## Files
+
+- `index.html`: page layout
+- `css/style.css`: styles (light and dark)
+- `js/app.js`: problem generator, buoyancy physics, liquid-surface waves, and canvas rendering
