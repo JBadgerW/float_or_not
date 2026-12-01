@@ -25,6 +25,13 @@ so the time goes on answering. When time runs out, the score is shown as **corre
 incorrect per minute**. An answer clicked before the buzzer counts even if the object is still
 falling. Outside a round, answers are practice and aren't scored.
 
+## Streaks
+
+The round card always shows the current streak (correct answers in a row; 🔥 from 3 up) and the best
+streak on the current level. Practice keeps its own streak for each level. A timed round starts a fresh
+streak from 0, and the end-of-round box shows the longest streak in that round. The level best counts
+streaks from both practice and rounds. Streaks are saved in the browser.
+
 ## Notes
 
 All answers are computed from the rounded numbers shown on screen. Objects too close to the

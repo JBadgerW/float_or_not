@@ -752,7 +752,10 @@
   // ---------------------------------------------------------------------------
   let level = clamp(+store.get('level', 1) || 1, 1, 5);
   let roundSecs = [60, 120, 180].includes(store.get('roundSecs', 60)) ? store.get('roundSecs', 60) : 60;
-  let round = null; // { secs, endAt, correct, wrong, pending } while a timed round is running
+  let round = null; // { secs, endAt, correct, wrong, pending, streak, bestStreak } while a timed round is running
+  // Practice streak and best-ever streak (practice or rounds), per level.
+  let streaks = store.get('streaks', {}) || {};
+  let scoreTo = null; // where the current answer counts: 'round', 'practice', or null once counted
   let problem = null, body = null;
   let state = 'idle';   // lowering | ready | falling | settled | leaving
   let stateT = 0;       // time in current state
@@ -774,8 +777,40 @@
     levelDesc: $('levelDesc'), auto: $('autoAdvance'),
     btnStart: $('btnStart'), btnStop: $('btnStop'), clock: $('clock'), tCorrect: $('tCorrect'), tWrong: $('tWrong'),
     over: $('roundOver'), rateCorrect: $('rateCorrect'), rateWrong: $('rateWrong'), overSummary: $('overSummary'),
-    btnAgain: $('btnAgain'), btnDone: $('btnDone'),
+    btnAgain: $('btnAgain'), btnDone: $('btnDone'), overStreak: $('overStreak'),
+    streak: $('streak'), streakNow: $('streakNow'), streakBest: $('streakBest'), streakLevel: $('streakLevel'),
   };
+
+  // ---------------------------------------------------------------------------
+  // Streaks: a practice streak per level, a fresh streak each timed round,
+  // and a best-ever streak per level that either can beat.
+  // ---------------------------------------------------------------------------
+  const levelStreak = () => (streaks[level] ||= { cur: 0, best: 0 });
+
+  function renderStreak(bump) {
+    const s = levelStreak();
+    const cur = round ? round.streak : s.cur;
+    el.streakNow.textContent = cur;
+    el.streakBest.textContent = s.best;
+    el.streakLevel.textContent = level;
+    el.streak.classList.toggle('hot', cur >= 3);
+    el.streak.classList.remove('bump');
+    if (bump) { void el.streak.offsetWidth; el.streak.classList.add('bump'); }
+  }
+
+  function recordStreak(correct, where) {
+    const s = levelStreak();
+    let cur;
+    if (where === 'round') {
+      cur = round.streak = correct ? round.streak + 1 : 0;
+      round.bestStreak = Math.max(round.bestStreak, cur);
+    } else {
+      cur = s.cur = correct ? s.cur + 1 : 0;
+    }
+    if (cur > s.best) { s.best = cur; if (where === 'round') round.newBest = true; }
+    store.set('streaks', streaks);
+    renderStreak(correct);
+  }
 
   // ---------------------------------------------------------------------------
   // Timed rounds: score = correct per minute vs incorrect per minute
@@ -798,26 +833,37 @@
   function startRound() {
     closeOverlay();
     // The clock starts when the first object is ready to answer (endAt is set then).
-    round = { secs: roundSecs, endAt: null, correct: 0, wrong: 0, pending: null, lastShown: -1 };
+    round = { secs: roundSecs, endAt: null, correct: 0, wrong: 0, pending: null, lastShown: -1,
+              streak: 0, bestStreak: 0, newBest: false };
+    scoreTo = null; // an answer already given to the current object stays practice-only
     document.body.classList.add('in-round');
     for (const b of document.querySelectorAll('#levels button')) b.disabled = true;
     el.clock.textContent = fmtClock(round.secs);
     el.clock.parentElement.classList.remove('urgent');
     renderTally();
+    renderStreak(false);
     leave(); // fresh object for the start of the round
   }
 
   function finishRound(showResults) {
     const r = round;
     if (!r) return;
-    if (r.pending) r[r.pending]++; // an answer given before time ran out still counts
+    if (r.pending) { // an answer given before time ran out still counts
+      r[r.pending]++;
+      recordStreak(r.pending === 'correct', 'round');
+      scoreTo = null;
+    }
     round = null;
+    renderStreak(false);
     document.body.classList.remove('in-round');
     for (const b of document.querySelectorAll('#levels button')) b.disabled = false;
     if (!showResults) return;
     el.rateCorrect.textContent = perMinute(r.correct, r.secs);
     el.rateWrong.textContent = perMinute(r.wrong, r.secs);
     const mins = r.secs / 60;
+    el.overStreak.innerHTML = r.bestStreak === 0 ? ''
+      : `Longest streak: ${r.bestStreak} in a row` +
+        (r.newBest ? ` · <span class="new-best">a new best for Level ${level}!</span>` : '');
     el.overSummary.textContent =
       `Level ${level} · ${mins}-minute round · ${r.correct} correct, ${r.wrong} incorrect`;
     el.over.classList.remove('leaving');
@@ -850,6 +896,7 @@
       b.setAttribute('aria-pressed', String(+b.dataset.level === n));
     }
     el.levelDesc.textContent = LEVELS[n];
+    renderStreak(false);
     liquidOverride = null;
     if (body && state !== 'idle') leave(); else newProblem();
   }
@@ -907,6 +954,7 @@
     el.timerBar.style.width = '0';
     el.btnNext.hidden = true;
     // Recorded now, so an answer given just before time runs out still counts; shown when revealed.
+    scoreTo = round ? 'round' : 'practice';
     if (round) round.pending = (c === 'float') === problem.floats ? 'correct' : 'wrong';
     if (state === 'ready') release();
   }
@@ -921,6 +969,8 @@
     dwellT = 0;
     const correct = (choice === 'float') === problem.floats;
     if (round && round.pending) { round[round.pending]++; round.pending = null; renderTally(); }
+    if (scoreTo === 'practice' || (scoreTo === 'round' && round)) recordStreak(correct, scoreTo);
+    scoreTo = null;
 
     el.verdict.className = 'verdict ' + (correct ? 'good' : 'bad');
     el.verdict.textContent = correct

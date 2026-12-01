@@ -48,6 +48,10 @@
           <div class="stat bad"><span class="stat-value" id="tWrong">0</span><span class="stat-label">incorrect</span></div>
           <button type="button" class="btn quiet" id="btnStop">Stop</button>
         </div>
+        <div class="streak-row" aria-live="polite">
+          <span class="streak" id="streak"><span class="streak-num" id="streakNow">0</span> in a row</span>
+          <span class="streak-best">Best on Level <span id="streakLevel">1</span>: <b id="streakBest">0</b></span>
+        </div>
         <label class="toggle"><input type="checkbox" id="autoAdvance" checked> Auto-advance to the next object</label>
       </div>
 
@@ -109,6 +113,7 @@
         <span class="stat-vs">vs</span>
         <div class="stat bad"><span class="stat-value" id="rateWrong">0</span><span class="stat-label">incorrect / min</span></div>
       </div>
+      <p class="win-streak" id="overStreak"></p>
       <p class="win-mode" id="overSummary"></p>
       <div class="win-actions">
         <button type="button" class="btn primary" id="btnAgain">Play again</button>
