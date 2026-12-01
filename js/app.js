@@ -184,14 +184,19 @@
   // ---------------------------------------------------------------------------
   // Problem generation
   // ---------------------------------------------------------------------------
+  const FLOAT_SHARE = 0.6; // floaters : sinkers ≈ 3 : 2
+
   function targetDensity(liq) {
     const L = LIQUIDS[liq].rho;
-    if (liq === 'mercury') return chance(0.55) ? rand(1.2, 13.0) : rand(14.2, 21.4);
-    if (liq === 'sea' && chance(0.12)) return rand(1.002, 1.012); // sinks in fresh water, floats in sea water
+    const floats = chance(FLOAT_SHARE);
+    if (liq === 'mercury') return floats ? rand(1.2, 13.0) : rand(14.2, 21.4);
+    if (floats) {
+      if (liq === 'sea' && chance(0.2)) return rand(1.002, 1.012); // sinks in fresh water, floats in sea water
+      return chance(0.55) ? rand(0.12, 0.9) * L : rand(0.9, 0.985) * L;
+    }
     const u = Math.random();
-    if (u < 0.30) return rand(0.12, 0.9) * L;
-    if (u < 0.55) return rand(0.9, 1.12) * L;
-    if (u < 0.85) return rand(1.12, 3.0) * L;
+    if (u < 0.45) return rand(1.015, 1.12) * L;
+    if (u < 0.8) return rand(1.12, 3.0) * L;
     return rand(3.0, 11.4);
   }
 
