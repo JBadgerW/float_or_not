@@ -20,7 +20,11 @@ comes to rest.
 All answers are computed from the rounded numbers shown on screen. Objects too close to the
 liquid's density (within about 1–2%) are never generated, so every problem has a clear answer.
 
-Keyboard: **F** float, **S** sink, **N**/**Enter** next, **1–5** change level.
+**Changing the liquid:** before answering, click the sign on the front of the tank (or press **L**)
+to cycle through fresh water → sea water → mercury. The same object stays on the hook with the new
+liquid, and later problems keep that liquid until you change it again or pick a level.
+
+Keyboard: **F** float, **S** sink, **L** change liquid, **N**/**Enter** next, **1–5** change level.
 
 ## Hosting on GitHub Pages
 

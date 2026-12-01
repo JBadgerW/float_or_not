@@ -56,8 +56,8 @@
   };
 
   const LEVELS = {
-    1: 'Level 1 — The object’s density is given. Compare it with the liquid (fresh water).',
-    2: 'Level 2 — Mass and volume are given. Find the density, then compare it with fresh water.',
+    1: 'Level 1 — The object’s density is given. Compare it with the liquid.',
+    2: 'Level 2 — Mass and volume are given. Find the density, then compare it with the liquid.',
     3: 'Level 3 — Mass and volume are given, but the liquid may be sea water or mercury.',
     4: 'Level 4 — Dimensions (metric) and mass are given. Find the volume, then the density.',
     5: 'Level 5 — Dimensions and mass are in Imperial units. Find the volume, then the density.',
@@ -206,19 +206,18 @@
     return pickWeighted({ water: 0.4, sea: 0.3, mercury: 0.3 });
   }
 
-  function makeProblem(level) {
+  /** liq: force a liquid (from the clickable tank sign); otherwise use the level's usual liquids. */
+  function makeProblem(level, liq) {
     for (let i = 0; i < 500; i++) {
-      const p = tryProblem(level);
+      const p = tryProblem(level, liq || chooseLiquid(level));
       if (p) return p;
     }
     throw new Error('Could not generate a problem');
   }
 
-  function tryProblem(level) {
+  function tryProblem(level, liqKey) {
     const shapeKey = pick(Object.keys(SHAPES));
     const shape = SHAPES[shapeKey];
-    const liqKey = chooseLiquid(level);
-    const liq = LIQUIDS[liqKey];
     const target = targetDensity(liqKey);
     let proportions = shape.ratios();
 
@@ -322,8 +321,17 @@
       rho = rhoShown / LIQ_VALUE[unit].water; // → g/cm³
     }
 
-    given.push(['Liquid', liq.name]);
+    const obj = {
+      level, shapeKey, rho, rhoShown, unit, proportions,
+      objGiven: given, objSteps: steps, color: pick(PALETTE),
+    };
+    return withLiquid(obj, liqKey);
+  }
 
+  /** Put an object in a liquid: works out the verdict and explanation, or null if it's too close to call. */
+  function withLiquid(p, liqKey) {
+    const liq = LIQUIDS[liqKey];
+    const { rho, rhoShown, unit } = p;
     const ratio = rho / liq.rho;
     const margin = liqKey === 'mercury' ? 0.02 : 0.012;
     if (!isFinite(ratio) || Math.abs(ratio - 1) < margin) return null;
@@ -334,27 +342,27 @@
     const floats = ratio < 1;
     const liqStr = `${LIQ_SHOWN[unit][liqKey]} ${unit}`;
     const objStr = `${sig(rhoShown, 3)} ${unit}`;
-    steps.push(`${liq.name}: ρ = ${liqStr}`);
     const conclusion = floats
       ? `${objStr} &lt; ${liqStr}, so it <span class="f">floats</span> — about ${Math.round(ratio * 100)}% of it below the surface.`
       : `${objStr} &gt; ${liqStr}, so it <span class="s">sinks</span>.`;
 
     return {
-      level, shapeKey, liqKey, rho, ratio, floats, given, steps, conclusion,
-      proportions,
-      color: pick(PALETTE),
+      ...p, liqKey, ratio, floats, conclusion,
+      given: [...p.objGiven, ['Liquid', liq.name]],
+      steps: [...p.objSteps, `${liq.name}: ρ = ${liqStr}`],
     };
   }
 
   // ---------------------------------------------------------------------------
   // Physics body
   // ---------------------------------------------------------------------------
-  function makeBody(p) {
+  /** prev: keep an existing body's size and position (used when the liquid changes before the drop). */
+  function makeBody(p, prev) {
     const shape = SHAPES[p.shapeKey];
     const sv = shape.side(p.proportions);
     let sc = rand(85, 112) / Math.max(sv.w, sv.h);
     sc = Math.min(sc, 125 / sv.h, 230 / sv.w);
-    const w = sv.w * sc, h = sv.h * sc;
+    const w = prev ? prev.w : sv.w * sc, h = prev ? prev.h : sv.h * sc;
 
     // cumulative submerged-volume fraction vs. depth
     const N = 200, tbl = new Float64Array(N + 1);
@@ -370,7 +378,7 @@
 
     const r = 1 / p.ratio; // ρ_liquid / ρ_object
     const b = {
-      shape: p.shapeKey, w, h, x: rand(300, 500), yb: -20, v: 0, frac, r,
+      shape: p.shapeKey, w, h, x: prev ? prev.x : rand(300, 500), yb: prev ? prev.yb : -20, v: 0, frac, r,
       color: p.color, deq: null, kq: 0, kl: 0, alpha: 1,
     };
 
@@ -650,15 +658,27 @@
       const len = (y - SURF) % 100 === 0 ? 14 : 7;
       ctx.beginPath(); ctx.moveTo(INNER.r, y + 0.5); ctx.lineTo(INNER.r - len, y + 0.5); ctx.stroke();
     }
-    // liquid label plaque
+    // liquid label plaque — click it (or press L) to change the liquid
     const name = LIQUIDS[liquidKey()].name.toUpperCase();
+    const live = body && canChangeLiquid();
     ctx.font = '600 12px system-ui, sans-serif';
-    const tw = ctx.measureText(name).width + 18;
+    const label = live ? `${name}  ⇄` : name;
+    const tw = ctx.measureText(label).width + 18;
     const px = TANK.r - tw - 30, py = TANK.bottom + 8;
-    ctx.fillStyle = '#f3efe6'; ctx.strokeStyle = '#5b4a36';
+    plaqueRect = live ? { x: px - 4, y: py - 4, w: tw + 8, h: 28 } : null;
+    ctx.fillStyle = live && plaqueHover ? '#fffaf0' : '#f3efe6';
+    ctx.strokeStyle = live && plaqueHover ? '#2f6fde' : '#5b4a36';
+    ctx.lineWidth = live && plaqueHover ? 2 : 1;
     ctx.beginPath(); ctx.roundRect(px, py, tw, 20, 4); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#3d3326'; ctx.textBaseline = 'middle';
-    ctx.fillText(name, px + 9, py + 10.5);
+    ctx.fillText(label, px + 9, py + 10.5);
+    if (live) {
+      ctx.font = 'italic 12px system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(255,248,235,0.85)';
+      ctx.textAlign = 'right';
+      ctx.fillText('click the sign to change the liquid', px - 10, py + 10.5);
+      ctx.textAlign = 'left';
+    }
     ctx.restore();
   }
 
@@ -738,6 +758,9 @@
   let hookY = 40;
   let settleT = 0;
   let dwellT = 0;
+  let liquidOverride = null; // liquid picked with the tank sign; kept until the level changes
+  let plaqueRect = null;     // where the clickable liquid sign was last drawn
+  let plaqueHover = false;
 
   const liquidKey = () => (problem ? problem.liqKey : 'water');
   const hangY = () => SURF - HANG_GAP;
@@ -769,12 +792,13 @@
       b.setAttribute('aria-pressed', String(+b.dataset.level === n));
     }
     el.levelDesc.textContent = LEVELS[n];
+    liquidOverride = null;
     renderScore();
     if (body && state !== 'idle') leave(); else newProblem();
   }
 
   function newProblem() {
-    problem = makeProblem(level);
+    problem = makeProblem(level, liquidOverride);
     body = makeBody(problem);
     body.yb = -10;
     hookY = body.yb - body.h - 8;
@@ -782,10 +806,33 @@
     drops = []; bubbles = [];
     setState('lowering');
 
-    el.given.innerHTML = problem.given.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+    renderGiven();
     el.result.hidden = true;
     for (const b of [el.btnFloat, el.btnSink]) { b.disabled = true; b.classList.remove('chosen'); }
-    canvas.setAttribute('aria-label', `A ${problem.given[0][1].toLowerCase()} hangs above a tank of ${LIQUIDS[problem.liqKey].name.toLowerCase()}.`);
+  }
+
+  function renderGiven() {
+    el.given.innerHTML = problem.given.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+    canvas.setAttribute('aria-label', `A ${problem.given[0][1].toLowerCase()} hangs above a tank of ${LIQUIDS[problem.liqKey].name.toLowerCase()}. Press L to change the liquid.`);
+  }
+
+  // The liquid can be swapped until the student answers.
+  const canChangeLiquid = () => (state === 'lowering' || state === 'ready') && !choice;
+
+  function cycleLiquid() {
+    if (!canChangeLiquid()) return;
+    const order = ['water', 'sea', 'mercury'];
+    const next = order[(order.indexOf(problem.liqKey) + 1) % order.length];
+    liquidOverride = next;
+    const same = withLiquid(problem, next); // same object, new liquid
+    if (same) {
+      problem = same;
+      body = makeBody(problem, body);
+      renderGiven();
+    } else {
+      newProblem(); // too close to call in the new liquid: bring in a fresh object
+    }
+    kick((INNER.l + INNER.r) / 2, (INNER.r - INNER.l) / 2, 25);
   }
 
   function setState(s) { state = s; stateT = 0; }
@@ -923,13 +970,30 @@
     const k = e.key.toLowerCase();
     if (k === 'f') answer('float');
     else if (k === 's') answer('sink');
+    else if (k === 'l') cycleLiquid();
     else if ((k === 'n' || k === 'enter') && state === 'settled') { e.preventDefault(); leave(); }
     else if (k >= '1' && k <= '5') setLevel(+k);
   });
   window.addEventListener('resize', resizeCanvas);
 
+  const toScene = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
+  };
+  const onPlaque = (e) => {
+    if (!plaqueRect) return false;
+    const { x, y } = toScene(e);
+    return x >= plaqueRect.x && x <= plaqueRect.x + plaqueRect.w && y >= plaqueRect.y && y <= plaqueRect.y + plaqueRect.h;
+  };
+  canvas.addEventListener('click', (e) => { if (onPlaque(e)) cycleLiquid(); });
+  canvas.addEventListener('mousemove', (e) => {
+    plaqueHover = onPlaque(e);
+    canvas.style.cursor = plaqueHover ? 'pointer' : '';
+  });
+  canvas.addEventListener('mouseleave', () => { plaqueHover = false; canvas.style.cursor = ''; });
+
   // Expose the generator for testing in the console.
-  window.FloatOrSink = { makeProblem, makeBody, SHAPES, LIQUIDS };
+  window.FloatOrSink = { makeProblem, withLiquid, makeBody, SHAPES, LIQUIDS };
 
   resizeCanvas();
   setLevel(level);
