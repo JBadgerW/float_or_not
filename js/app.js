@@ -16,7 +16,7 @@
   const G = 1300;            // "slow-motion" gravity, px/s²
   const CA = 0.5;            // added-mass coefficient
   const DWELL = 6;           // seconds the result stays up before auto-advancing (practice)
-  const ROUND_DWELL = 3;     // shorter during a timed round, so time goes on answering
+  const ROUND_DWELL = 0;     // none during a timed round: go straight to the next object
   const SUBSTEP = 1 / 240;
 
   const LIQUIDS = {

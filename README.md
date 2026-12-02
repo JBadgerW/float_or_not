@@ -27,8 +27,8 @@ comes to rest.
 ## Timed rounds
 
 Choose a 1-, 2- or 3-minute round and press **Start round**. The clock starts when the first object
-is ready, the level is locked for the round, and the result appears more quickly (3 s instead of 6 s)
-so the time goes on answering. When time runs out, the score is shown as **correct per minute vs
+is ready, the level is locked for the round, and once an object comes to rest the next one comes in
+right away (with auto-advance on), so the time goes on answering. When time runs out, the score is shown as **correct per minute vs
 incorrect per minute**. An answer clicked before the buzzer counts even if the object is still
 falling. Outside a round, answers are practice and aren't scored.
 
