@@ -86,6 +86,8 @@
     { key: 'steel', name: 'Steel', group: 'Metal', rho: 7.85, kind: 'metal', c: [215, 10, 56] },
     { key: 'lead', name: 'Lead', group: 'Metal', rho: 11.34, kind: 'metal', c: [225, 9, 40] },
     { key: 'gold', name: 'Gold', group: 'Metal', rho: 19.3, kind: 'metal', c: [46, 82, 52] },
+    { key: 'osmium', name: 'Osmium', group: 'Metal', rho: 22.59, kind: 'metal', c: [212, 18, 64],
+      note: 'the densest element: a fist-sized solid lump would weigh several kilograms' },
   ];
   const MAT = Object.fromEntries(MATERIALS.map((m) => [m.key, m]));
   const MAT_NAME = { pp: 'Polypropylene (PP)', hdpe: 'HDPE plastic', ps: 'Polystyrene (PS)', pet: 'PET plastic' };

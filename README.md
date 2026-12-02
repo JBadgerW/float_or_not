@@ -62,7 +62,7 @@ V > m ÷ ρ_liquid it floats. The slider is linear in *volume*, so the object's 
 - The tank shows a **cut-away view** (the object sliced in half) so the empty space is visible.
 - **Shapes:** sphere, cube, or cylinder (lying on its side).
 - **Materials** (g/cm³): balsa 0.16, oak 0.75, ironwood 1.26, polypropylene 0.90, HDPE 0.95,
-  polystyrene 1.05, PET 1.38, ice 0.917, concrete 2.40, aluminum 2.70, steel 7.85, lead 11.34, gold 19.3.
+  polystyrene 1.05, PET 1.38, ice 0.917, concrete 2.40, aluminum 2.70, steel 7.85, lead 11.34, gold 19.3, osmium 22.59 (the densest element).
   Densities aren't shown on the buttons: **right-click** a material (long-press on touch screens) to see it.
   Changing the material keeps the shape and volume, so only the mass changes.
 - The panel shows only **Total mass** (set by the material) and **Total volume** (set by the slider).
