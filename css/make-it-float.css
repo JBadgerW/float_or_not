@@ -1,6 +1,5 @@
 /* Make It Float: extra styles on top of style.css */
 
-.level-desc b { color: var(--ink); }
 
 .card-title { margin: 0 0 10px; font-size: 1.15rem; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .card-title .hint { font-size: .8rem; font-weight: 500; color: var(--muted); }
@@ -26,14 +25,15 @@
 .chip:hover { border-color: var(--muted); }
 .chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
 .chip-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .25); flex: none; }
-.chip-rho { font-weight: 500; opacity: .7; font-variant-numeric: tabular-nums; }
 
 /* ---------- Volume slider ---------- */
+.layout { margin-top: 10px; }
 .size-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.size-head + .size-head { margin-top: 4px; }
 .size-head .card-title { margin: 0; }
-#volOut { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+#volOut, #massOut { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-.slider-wrap { position: relative; margin: 30px 0 0; }
+.slider-wrap { position: relative; margin: 12px 0 0; }
 #vol {
   --zone: var(--surface-2);
   -webkit-appearance: none; appearance: none;
@@ -52,16 +52,6 @@
 }
 #vol:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
 
-/* "floats from here" marker above the track */
-.float-mark { position: absolute; top: -12px; width: 0; pointer-events: none; }
-.float-mark::before {
-  content: ""; position: absolute; left: -1px; top: 8px; width: 2px; height: 26px; background: var(--float);
-}
-.float-mark span {
-  position: absolute; bottom: 4px; transform: translateX(-50%); white-space: nowrap;
-  font-size: .72rem; font-weight: 700; color: var(--float);
-}
-
 .ticks { position: relative; height: 18px; margin: 0 12px; font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ticks span { position: absolute; transform: translateX(-50%); }
 
@@ -77,16 +67,26 @@
 .parts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .parts .sub { font-weight: 400; color: var(--muted); }
 
-/* ---------- Result ---------- */
-.drop-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-.drop-row .seg { padding: 6px 11px; }
+/* ---------- Tank card: drop button and liquid ---------- */
+.tank-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.tank-card .seg { padding: 6px 10px; }
 #btnDrop kbd { opacity: .8; }
-.verdict { min-height: 1.6em; }
-.verdict.float { color: var(--float); }
-.verdict.sink { color: var(--sink); }
-.verdict.neutral { color: var(--accent); }
+
+/* ---------- Reference ---------- */
+.ref h3 { font-size: .95rem; margin: 12px 0 6px; }
+.ref .explain { font-size: .9rem; }
 .explain .f { color: var(--float); font-weight: 700; }
 .explain .s { color: var(--sink); font-weight: 700; }
-.result-card.no-math .explain { display: none; }
+.ref .parts { font-size: .88rem; }
+.ref table { margin-top: 12px; }
 
-.ref table + table { margin-top: 14px; }
+/* ---------- Right-click density popover ---------- */
+.mat-pop {
+  position: fixed; z-index: 100; max-width: 260px;
+  padding: 8px 12px; border-radius: 10px;
+  background: var(--ink); color: var(--card);
+  font-size: .88rem; line-height: 1.35; box-shadow: var(--shadow-lift);
+  pointer-events: none; animation: fade-in .12s ease both;
+}
+.mat-pop b { font-size: 1rem; }
+.mat-pop small { display: block; opacity: .75; margin-top: 2px; }

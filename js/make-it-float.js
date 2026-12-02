@@ -49,6 +49,13 @@
       line: 'rgba(225,255,245,0.95)', ghost: 'rgba(255,255,255,0.6)', drop: 'rgba(130,210,195,0.9)',
       bubbles: true,
     },
+    alcohol: {
+      // isopropyl (rubbing) alcohol, the least dense of the common alcohols
+      name: 'Isopropyl alcohol', rho: 0.786, shown: '0.786',
+      top: 'rgba(215,230,248,0.4)', bot: 'rgba(130,160,205,0.6)',
+      line: 'rgba(245,250,255,0.95)', ghost: 'rgba(255,255,255,0.6)', drop: 'rgba(215,228,245,0.9)',
+      bubbles: true,
+    },
     mercury: {
       name: 'Mercury', rho: 13.6, shown: '13.6',
       top: 'rgba(232,235,240,0.94)', bot: 'rgba(110,116,128,0.96)',
@@ -56,7 +63,7 @@
       bubbles: false,
     },
   };
-  const LIQ_ORDER = ['water', 'sea', 'mercury'];
+  const LIQ_ORDER = ['water', 'sea', 'mercury', 'alcohol']; // order the tank sign cycles through
 
   // Densities in g/cm³ (typical values). hue/sat/light set the cut face's colour.
   // Plastics carry their recycling code, since sink–float tanks are how recyclers sort them.
@@ -155,7 +162,7 @@
   // ---------------------------------------------------------------------------
   let matKey = MAT[store.get('material')] ? store.get('material') : 'steel';
   let shapeKey = SHAPES[store.get('shape')] ? store.get('shape') : 'sphere';
-  let liqKey = LIQUIDS[store.get('liquid')] ? store.get('liquid') : 'water';
+  let liqKey = 'water'; // always start in fresh water
   let vol = clamp(Math.round(+store.get('volume', V_MIN) || V_MIN), V_MIN, V_MAX);
 
   let state = 'lowering';   // lowering | hanging | in | leaving
@@ -213,7 +220,7 @@
     }
 
     store.set('material', matKey); store.set('shape', shapeKey);
-    store.set('liquid', liqKey); store.set('volume', vol);
+    store.set('volume', vol);
     renderUI();
   }
 
@@ -509,9 +516,6 @@
     ctx.font = '600 14px system-ui, sans-serif';
     ctx.fillStyle = '#2b3242';
     ctx.fillText(`${matName(cur.mat)} ${cur.shape.name.toLowerCase()}, cut in half`, 24, 64);
-    ctx.font = '13px system-ui, sans-serif';
-    ctx.fillStyle = '#4a5366';
-    ctx.fillText(`${sig(cur.mass, 3)} g  ·  ${vol} cm³`, 24, 82);
   }
 
   let plaqueRect = null, plaqueHover = false;
@@ -617,34 +621,40 @@
   // ---------------------------------------------------------------------------
   const $ = (id) => document.getElementById(id);
   const el = {
-    materials: $('materials'), vol: $('vol'), volOut: $('volOut'), ticks: $('ticks'), parts: $('parts'),
-    floatMark: $('floatMark'), showZone: $('showZone'), showMath: $('showMath'),
-    btnDrop: $('btnDrop'), verdict: $('verdict'), math: $('math'), refBody: $('refBody'),
+    materials: $('materials'), vol: $('vol'), volOut: $('volOut'), massOut: $('massOut'), ticks: $('ticks'),
+    parts: $('parts'), btnDrop: $('btnDrop'), math: $('math'), matPop: $('matPop'),
     volDown: $('volDown'), volUp: $('volUp'), volReset: $('volReset'),
   };
   el.vol.min = V_MIN; el.vol.max = V_MAX;
 
-  // material chips, grouped
+  // material chips, grouped (no densities shown: right-click a chip to see one)
   const groups = [...new Set(MATERIALS.map((m) => m.group))];
   el.materials.innerHTML = groups.map((g) => `
     <div class="mat-group">
       <span class="mat-group-name">${g}</span>
       <div class="mat-chips">${MATERIALS.filter((m) => m.group === g).map((m) => `
-        <button type="button" class="chip" data-mat="${m.key}" title="${matName(m)}${m.note ? ': ' + m.note : ''}, ${m.rho} g/cm³">
+        <button type="button" class="chip" data-mat="${m.key}">
           <span class="chip-dot" style="background:${hsl(...m.c)}"></span>${m.name}
-          <span class="chip-rho">${m.rho}</span>
         </button>`).join('')}
       </div>
     </div>`).join('');
-  el.refBody.innerHTML = MATERIALS.map((m) =>
-    `<tr><td>${matName(m)}${m.note ? `<br><small>${m.note}</small>` : ''}</td><td>${m.rho}</td></tr>`).join('');
 
   const pct = (V) => (V - V_MIN) / (V_MAX - V_MIN);
   el.ticks.innerHTML = [100, 500, 1000, 1500, 2000, 2500]
     .map((v) => `<span style="left:${pct(v) * 100}%">${v}</span>`).join('');
 
-  /** Position along the slider track, allowing for the 24 px thumb. */
-  const trackPos = (p) => `calc(12px + (100% - 24px) * ${p})`;
+  // ---- right-click (or long-press, or the context-menu key) on a chip shows its density
+  function showDensity(chip) {
+    const m = MAT[chip.dataset.mat];
+    el.matPop.innerHTML = `<b>${matName(m)}</b>: ${m.rho} g/cm³${m.note ? `<small>${m.note}</small>` : ''}`;
+    el.matPop.hidden = false;
+    const r = chip.getBoundingClientRect(), pw = el.matPop.offsetWidth, ph = el.matPop.offsetHeight;
+    const left = clamp(r.left + r.width / 2 - pw / 2, 8, window.innerWidth - pw - 8);
+    const top = r.bottom + 8 + ph > window.innerHeight ? r.top - ph - 8 : r.bottom + 8;
+    el.matPop.style.left = `${left}px`;
+    el.matPop.style.top = `${top}px`;
+  }
+  const hideDensity = () => { el.matPop.hidden = true; };
 
   function renderUI() {
     const c = cur;
@@ -654,78 +664,37 @@
 
     el.vol.value = vol;
     el.volOut.textContent = `${vol} cm³`;
-    el.parts.innerHTML =
-      `<dt>Material</dt><dd>${V_MAT} cm³ <span class="sub">(always)</span></dd>` +
-      `<dt>Empty space</dt><dd>${vol - V_MAT} cm³</dd>` +
-      c.size.dims.map(([k, v]) => `<dt>${k}</dt><dd>${cm(v)} cm</dd>`).join('') +
-      `<dt>Wall</dt><dd>${cm(((1 - c.voidScale) * Math.min(c.size.w, c.size.h)) / 2)} cm thick` +
-      `${c.voidScale === 0 ? ' <span class="sub">(solid)</span>' : ''}</dd>`;
+    el.massOut.textContent = `${sig(c.mass, 3)} g`;
 
-    // float zone on the track
-    if (el.showZone.checked) {
-      const p = clamp(pct(c.threshold), 0, 1);
-      const sinkC = 'color-mix(in srgb, var(--sink) 45%, transparent)';
-      const floatC = 'color-mix(in srgb, var(--float) 45%, transparent)';
-      el.vol.style.setProperty('--zone',
-        c.threshold <= V_MIN ? floatC : c.threshold >= V_MAX ? sinkC
-          : `linear-gradient(to right, ${sinkC} 0 ${trackPos(p)}, ${floatC} ${trackPos(p)} 100%)`);
-      const inRange = c.threshold > V_MIN && c.threshold < V_MAX;
-      el.floatMark.hidden = !inRange && c.threshold > V_MIN;
-      if (!inRange && c.threshold <= V_MIN) {
-        el.floatMark.style.left = trackPos(0);
-        el.floatMark.firstElementChild.textContent = 'floats at any size, even solid';
-        el.floatMark.firstElementChild.style.transform = 'translateX(-12px)';
-      } else if (inRange) {
-        el.floatMark.style.left = trackPos(pct(c.threshold));
-        el.floatMark.firstElementChild.textContent = `floats above ${sig(c.threshold, 3)} cm³`;
-        const span = el.floatMark.firstElementChild;
-        span.style.transform = pct(c.threshold) > 0.75 ? 'translateX(-100%)' : pct(c.threshold) < 0.2 ? 'translateX(-10%)' : '';
-      }
-    } else {
-      el.vol.style.removeProperty('--zone');
-      el.floatMark.hidden = true;
-    }
-
-    // the maths
+    // Reference: the math, and the object's dimensions
     const liq = c.liq;
     const near = Math.abs(c.ratio - 1) < 0.02;
     const rhoStr = sig(c.rhoAvg, near ? 4 : 3);
-    const lines = [
-      `Mass: m = ${c.mat.rho} g/cm³ × ${V_MAT} cm³ = <b>${sig(c.mass, 3)} g</b>`,
-      `Volume: V = ${V_MAT} cm³ + ${vol - V_MAT} cm³ = <b>${vol} cm³</b>`,
+    const items = [
+      `Mass: m = ${c.mat.rho} g/cm³ × ${V_MAT} cm³ of ${c.mat.name.toLowerCase()} = <b>${sig(c.mass, 3)} g</b>`,
+      `Volume: V = ${V_MAT} cm³ of material + ${vol - V_MAT} cm³ empty = <b>${vol} cm³</b>`,
       `Average density: ρ = m ÷ V = ${sig(c.mass, 3)} g ÷ ${vol} cm³ = <b>${rhoStr} g/cm³</b>`,
       `${liq.name}: ρ = ${liq.shown} g/cm³`,
-    ];
-    const inTank = state === 'in';
-    if (inTank) {
-      const pctUnder = Math.min(99, Math.max(1, Math.round(c.ratio * 100)));
-      lines.push(c.neutral
-        ? `<span class="conclusion">${rhoStr} = ${liq.shown}, so it neither rises nor sinks.</span>`
-        : c.floats
-          ? `<span class="conclusion">${rhoStr} &lt; ${liq.shown}, so it <span class="f">floats</span>, with about ${pctUnder}% of it below the surface.</span>`
-          : `<span class="conclusion">${rhoStr} &gt; ${liq.shown}, so it <span class="s">sinks</span>.</span>`);
-    }
-    el.math.innerHTML = lines.map((s) => s.startsWith('<span class="conclusion">')
-      ? `<li class="conclusion">${s}</li>` : `<li>${s}</li>`).join('');
-    el.math.closest('.card').classList.toggle('no-math', !el.showMath.checked);
+    ].map((t) => `<li>${t}</li>`);
+    const pctUnder = Math.min(99, Math.max(1, Math.round(c.ratio * 100)));
+    items.push(`<li class="conclusion">${c.neutral
+      ? `${rhoStr} = ${liq.shown}, so it neither rises nor sinks.`
+      : c.floats
+        ? `${rhoStr} &lt; ${liq.shown}, so it <span class="f">floats</span>, with about ${pctUnder}% of it below the surface.`
+        : `${rhoStr} &gt; ${liq.shown}, so it <span class="s">sinks</span>.`}</li>`);
+    el.math.innerHTML = items.join('');
+    el.parts.innerHTML =
+      c.size.dims.map(([k, v]) => `<dt>${k}</dt><dd>${cm(v)} cm</dd>`).join('') +
+      `<dt>Wall</dt><dd>${c.voidScale === 0 ? 'solid all the way through'
+        : `${cm(((1 - c.voidScale) * Math.min(c.size.w, c.size.h)) / 2)} cm thick`}</dd>`;
 
-    if (!inTank) {
-      el.verdict.className = 'verdict wait';
-      el.verdict.textContent = 'Will it float? Drop it in to find out.';
-    } else if (c.neutral) {
-      el.verdict.className = 'verdict neutral';
-      el.verdict.textContent = 'Neutrally buoyant: it hovers wherever it is.';
-    } else if (c.floats) {
-      el.verdict.className = 'verdict float';
-      el.verdict.textContent = `It floats in ${liq.name.toLowerCase()}.`;
-    } else {
-      el.verdict.className = 'verdict sink';
-      el.verdict.textContent = `It sinks in ${liq.name.toLowerCase()}.`;
-    }
+    const inTank = state === 'in';
     el.btnDrop.innerHTML = inTank ? 'Lift it out <kbd>D</kbd>' : 'Drop it in <kbd>D</kbd>';
     canvas.setAttribute('aria-label',
-      `Cut-away view of a hollow ${matName(c.mat)} ${c.shape.name.toLowerCase()}, total volume ${vol} cubic centimetres, ` +
-      (inTank ? `in ${liq.name.toLowerCase()}.` : `hanging above a tank of ${liq.name.toLowerCase()}.`));
+      `Cut-away view of a hollow ${matName(c.mat)} ${c.shape.name.toLowerCase()}, mass ${sig(c.mass, 3)} grams, ` +
+      `total volume ${vol} cubic centimetres, ` +
+      (inTank ? `in ${liq.name.toLowerCase()}${c.floats ? ', floating' : c.neutral ? ', hovering' : ', on the bottom'}.`
+        : `hanging above a tank of ${liq.name.toLowerCase()}.`));
   }
 
   // ---------------------------------------------------------------------------
@@ -829,13 +798,19 @@
   el.volReset.addEventListener('click', () => setVolume(V_MIN));
   el.btnDrop.addEventListener('click', dropOrLift);
 
-  el.showZone.checked = store.get('showZone', false);
-  el.showMath.checked = store.get('showMath', true);
-  el.showZone.addEventListener('change', () => { store.set('showZone', el.showZone.checked); renderUI(); });
-  el.showMath.addEventListener('change', () => { store.set('showMath', el.showMath.checked); renderUI(); });
+  el.materials.addEventListener('contextmenu', (e) => {
+    const b = e.target.closest('.chip');
+    if (!b) return;
+    e.preventDefault();
+    showDensity(b);
+  });
+  document.addEventListener('pointerdown', (e) => { if (e.button !== 2) hideDensity(); });
+  window.addEventListener('scroll', hideDensity, { passive: true });
+  el.materials.addEventListener('focusout', hideDensity);
 
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape') { hideDensity(); return; }
     if (e.target.matches('input[type=range]') && e.key.startsWith('Arrow')) return; // slider handles its own arrows
     const k = e.key.toLowerCase();
     if (k === 'd') dropOrLift();

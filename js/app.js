@@ -32,6 +32,13 @@
       line: 'rgba(225,255,245,0.95)', ghost: 'rgba(255,255,255,0.6)', drop: 'rgba(130,210,195,0.9)',
       bubbles: true,
     },
+    alcohol: {
+      // isopropyl (rubbing) alcohol, the least dense of the common alcohols
+      name: 'Isopropyl alcohol', rho: 0.786,
+      top: 'rgba(215,230,248,0.4)', bot: 'rgba(130,160,205,0.6)',
+      line: 'rgba(245,250,255,0.95)', ghost: 'rgba(255,255,255,0.6)', drop: 'rgba(215,228,245,0.9)',
+      bubbles: true,
+    },
     mercury: {
       name: 'Mercury', rho: 13.6,
       top: 'rgba(232,235,240,0.94)', bot: 'rgba(110,116,128,0.96)',
@@ -42,18 +49,18 @@
 
   // Liquid densities as shown to students, by unit
   const LIQ_SHOWN = {
-    'g/cm³': { water: '1.00', sea: '1.025', mercury: '13.6' },
-    'g/mL':  { water: '1.00', sea: '1.025', mercury: '13.6' },
-    'kg/L':  { water: '1.00', sea: '1.025', mercury: '13.6' },
-    'kg/m³': { water: '1000', sea: '1025', mercury: '13 600' },
-    'lb/ft³': { water: '62.4', sea: '64.0', mercury: '849' },
+    'g/cm³': { water: '1.00', sea: '1.025', mercury: '13.6', alcohol: '0.786' },
+    'g/mL':  { water: '1.00', sea: '1.025', mercury: '13.6', alcohol: '0.786' },
+    'kg/L':  { water: '1.00', sea: '1.025', mercury: '13.6', alcohol: '0.786' },
+    'kg/m³': { water: '1000', sea: '1025', mercury: '13 600', alcohol: '786' },
+    'lb/ft³': { water: '62.4', sea: '64.0', mercury: '849', alcohol: '49.1' },
   };
   const LIQ_VALUE = {
-    'g/cm³': { water: 1, sea: 1.025, mercury: 13.6 },
-    'g/mL':  { water: 1, sea: 1.025, mercury: 13.6 },
-    'kg/L':  { water: 1, sea: 1.025, mercury: 13.6 },
-    'kg/m³': { water: 1000, sea: 1025, mercury: 13600 },
-    'lb/ft³': { water: 62.4, sea: 64.0, mercury: 849 },
+    'g/cm³': { water: 1, sea: 1.025, mercury: 13.6, alcohol: 0.786 },
+    'g/mL':  { water: 1, sea: 1.025, mercury: 13.6, alcohol: 0.786 },
+    'kg/L':  { water: 1, sea: 1.025, mercury: 13.6, alcohol: 0.786 },
+    'kg/m³': { water: 1000, sea: 1025, mercury: 13600, alcohol: 786 },
+    'lb/ft³': { water: 62.4, sea: 64.0, mercury: 849, alcohol: 49.1 },
   };
 
   const LEVELS = {
@@ -764,6 +771,7 @@
   let settleT = 0;
   let dwellT = 0;
   let liquidOverride = null; // liquid picked with the tank sign; kept until the level changes
+  let startInWater = true;   // the first object after the page loads is always in fresh water
   let plaqueRect = null;     // where the clickable liquid sign was last drawn
   let plaqueHover = false;
 
@@ -902,7 +910,8 @@
   }
 
   function newProblem() {
-    problem = makeProblem(level, liquidOverride);
+    problem = makeProblem(level, liquidOverride || (startInWater ? 'water' : null));
+    startInWater = false;
     body = makeBody(problem);
     body.yb = -10;
     hookY = body.yb - body.h - 8;
@@ -925,7 +934,7 @@
 
   function cycleLiquid() {
     if (!canChangeLiquid()) return;
-    const order = ['water', 'sea', 'mercury'];
+    const order = ['water', 'sea', 'mercury', 'alcohol'];
     const next = order[(order.indexOf(problem.liqKey) + 1) % order.length];
     liquidOverride = next;
     const same = withLiquid(problem, next); // same object, new liquid

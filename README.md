@@ -45,8 +45,9 @@ All answers are computed from the rounded numbers shown on screen. Objects too c
 liquid's density (within about 1–2%) are never generated, so every problem has a clear answer.
 
 **Changing the liquid:** before answering, click the sign on the front of the tank (or press **L**)
-to cycle through fresh water → sea water → mercury. The same object stays on the hook with the new
-liquid, and later problems keep that liquid until you change it again or pick a level.
+to cycle through fresh water → sea water → mercury → isopropyl alcohol (0.786 g/cm³). The same object stays on the hook with the new
+liquid, and later problems keep that liquid until you change it again or pick a level. The first object
+after the page loads is always in fresh water.
 
 Keyboard: **F** float, **S** sink, **L** change liquid, **N**/**Enter** next, **1–5** change level.
 
@@ -62,12 +63,16 @@ V > m ÷ ρ_liquid it floats. The slider is linear in *volume*, so the object's 
 - **Shapes:** sphere, cube, or cylinder (lying on its side).
 - **Materials** (g/cm³): balsa 0.16, oak 0.75, ironwood 1.26, polypropylene 0.90, HDPE 0.95,
   polystyrene 1.05, PET 1.38, ice 0.917, concrete 2.40, aluminum 2.70, steel 7.85, lead 11.34, gold 19.3.
+  Densities aren't shown on the buttons: **right-click** a material (long-press on touch screens) to see it.
   Changing the material keeps the shape and volume, so only the mass changes.
-- **Liquids:** fresh water, sea water, mercury (buttons, the tank sign, or **L**).
+- The panel shows only **Total mass** (set by the material) and **Total volume** (set by the slider).
+  There is no float/sink verdict and no marker for where it starts to float: students find that point themselves.
+- **Liquids:** isopropyl alcohol (0.786), fresh water, sea water, mercury (buttons, the tank sign, or **L**).
+  It always starts in fresh water.
 - **Drop it in / Lift it out** (**D**). Once the object is in the tank, changes to volume, material or liquid
   take effect live: grow a steel ball and watch it lift off the floor.
-- **Show where it starts to float** colours the slider track and marks the volume where it starts to float.
-  **Show the math** shows the mass, volume and average-density working.
+- The **Reference** panel holds the working (mass, volume, average density, comparison with the liquid),
+  the object's dimensions and wall thickness, and the liquid densities.
 
 Keyboard: **D** drop/lift, **M** next material (**Shift+M** back), **L** liquid, **+**/**−** volume by 5 cm³.
 
