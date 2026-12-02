@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Float or Sink?</title>
+  <meta name="description" content="A density and buoyancy physics activity: predict whether each object will float or sink, then watch it happen.">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/nav.css">
+</head>
+<body data-level="1">
+  <header class="top">
+    <div class="brand">
+      <a class="back-link" href="./">← All activities</a>
+      <h1>Float or Sink?</h1>
+      <p>A density &amp; buoyancy challenge</p>
+    </div>
+    <nav class="levels" id="levels" aria-label="Choose a level">
+      <button type="button" data-level="1">Level 1</button>
+      <button type="button" data-level="2">Level 2</button>
+      <button type="button" data-level="3">Level 3</button>
+      <button type="button" data-level="4">Level 4</button>
+      <button type="button" data-level="5">Level 5</button>
+    </nav>
+  </header>
+  <p class="level-desc" id="levelDesc"></p>
+
+  <main class="layout">
+    <section class="stage" aria-label="Tank animation">
+      <canvas id="tank" width="800" height="560" role="img" aria-label="A tank of liquid with an object suspended above it"></canvas>
+    </section>
+
+    <aside class="panel">
+      <div class="card round" id="roundCard">
+        <div class="round-setup">
+          <h2>Timed round</h2>
+          <div class="round-controls">
+            <div class="seg-group" role="group" aria-label="Round length">
+              <button type="button" class="seg" data-secs="60">1 min</button>
+              <button type="button" class="seg" data-secs="120">2 min</button>
+              <button type="button" class="seg" data-secs="180">3 min</button>
+            </div>
+            <button type="button" class="btn primary" id="btnStart">Start round</button>
+          </div>
+          <p class="round-note">Until you start a round, answers are practice and aren’t scored.</p>
+        </div>
+        <div class="round-live" aria-live="polite">
+          <div class="stat clock-stat"><span class="stat-value" id="clock">1:00</span><span class="stat-label">left</span></div>
+          <div class="stat good"><span class="stat-value" id="tCorrect">0</span><span class="stat-label">correct</span></div>
+          <div class="stat bad"><span class="stat-value" id="tWrong">0</span><span class="stat-label">incorrect</span></div>
+          <button type="button" class="btn quiet" id="btnStop">Stop</button>
+        </div>
+        <div class="streak-row" aria-live="polite">
+          <span class="streak" id="streak"><span class="streak-num" id="streakNow">0</span> in a row</span>
+          <span class="streak-best">Best on Level <span id="streakLevel">1</span>: <b id="streakBest">0</b></span>
+        </div>
+        <label class="toggle"><input type="checkbox" id="autoAdvance" checked> Auto-advance to the next object</label>
+      </div>
+
+      <div class="card question">
+        <h2>Will it float or sink?</h2>
+        <dl class="given" id="given"></dl>
+        <div class="choices">
+          <button type="button" id="btnFloat" class="choice float">Float <kbd>F</kbd></button>
+          <button type="button" id="btnSink" class="choice sink">Sink <kbd>S</kbd></button>
+        </div>
+      </div>
+
+      <div class="card result" id="result" hidden>
+        <div class="verdict" id="verdict"></div>
+        <ol class="explain" id="explain"></ol>
+        <div class="next-row">
+          <div class="timer" aria-hidden="true"><span id="timerBar"></span></div>
+          <button type="button" id="btnNext" class="next">Next <kbd>N</kbd></button>
+        </div>
+      </div>
+
+      <details class="card ref">
+        <summary>Reference</summary>
+        <table>
+          <thead><tr><th>Liquid</th><th>g/cm³</th><th>kg/m³</th><th>lb/ft³</th></tr></thead>
+          <tbody>
+            <tr><td>Fresh water</td><td>1.00</td><td>1000</td><td>62.4</td></tr>
+            <tr><td>Sea water</td><td>1.025</td><td>1025</td><td>64.0</td></tr>
+            <tr><td>Mercury</td><td>13.6</td><td>13 600</td><td>849</td></tr>
+          </tbody>
+        </table>
+        <p class="ref-note">Density ρ = m ÷ V. An object floats if it is less dense than the liquid.</p>
+        <div class="formulas">
+          <h3>Volume formulas</h3>
+          <ul>
+            <li>Sphere: V = ⁴⁄₃πr³</li>
+            <li>Cube: V = s³</li>
+            <li>Rectangular prism: V = l × w × h</li>
+            <li>Triangular prism: V = ½ × b × h × L</li>
+            <li>Cylinder: V = πr²h</li>
+            <li>Cone: V = ⅓πr²h</li>
+            <li>Square pyramid: V = ⅓s²h</li>
+          </ul>
+          <h3 class="imperial-only">Conversions</h3>
+          <ul class="imperial-only">
+            <li>1 ft = 12 in &nbsp;·&nbsp; 1 ft³ = 1728 in³</li>
+            <li>1 lb = 16 oz</li>
+          </ul>
+        </div>
+      </details>
+    </aside>
+  </main>
+
+  <div class="overlay" id="roundOver" role="dialog" aria-modal="true" aria-labelledby="overTitle" hidden>
+    <div class="win">
+      <h2 id="overTitle">Time’s up!</h2>
+      <div class="win-stats">
+        <div class="stat good"><span class="stat-value" id="rateCorrect">0</span><span class="stat-label">correct / min</span></div>
+        <span class="stat-vs">vs</span>
+        <div class="stat bad"><span class="stat-value" id="rateWrong">0</span><span class="stat-label">incorrect / min</span></div>
+      </div>
+      <p class="win-streak" id="overStreak"></p>
+      <p class="win-mode" id="overSummary"></p>
+      <div class="win-actions">
+        <button type="button" class="btn primary" id="btnAgain">Play again</button>
+        <button type="button" class="btn" id="btnDone">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

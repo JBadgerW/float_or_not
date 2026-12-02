@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Make It Float</title>
+  <meta name="description" content="A buoyancy simulation: keep an object's mass the same, grow its volume around an empty center, and watch it go from sinking to floating.">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/nav.css">
+  <link rel="stylesheet" href="css/make-it-float.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <a class="back-link" href="./">← All activities</a>
+      <h1>Make It Float</h1>
+      <p>Same mass, more volume</p>
+    </div>
+    <nav class="levels" id="shapes" aria-label="Choose a shape">
+      <button type="button" data-shape="sphere">Sphere</button>
+      <button type="button" data-shape="cube">Cube</button>
+      <button type="button" data-shape="cyl">Cylinder</button>
+    </nav>
+  </header>
+  <p class="level-desc">Every object contains exactly <b>100 cm³ of material</b>. The slider puffs it up around a sealed, empty space in the middle: the mass stays the same, but the volume grows. The tank shows the object cut in half so you can see inside.</p>
+
+  <main class="layout">
+    <div class="left">
+      <section class="stage" aria-label="Tank simulation">
+        <canvas id="tank" width="800" height="560" role="img" aria-label="A tank of liquid with a hollow object"></canvas>
+      </section>
+      <div class="card">
+        <h2 class="card-title">Material <span class="hint">Same shape and size, different material. Press <kbd>M</kbd> for the next one.</span></h2>
+        <div id="materials" class="materials"></div>
+      </div>
+    </div>
+
+    <aside class="panel">
+
+      <div class="card size-card">
+        <div class="size-head">
+          <h2 class="card-title">Total volume</h2>
+          <output id="volOut" for="vol">100 cm³</output>
+        </div>
+        <div class="slider-wrap">
+          <input type="range" id="vol" min="100" max="2500" step="1" value="100" aria-label="Total volume in cubic centimetres">
+          <div class="float-mark" id="floatMark" hidden><span></span></div>
+        </div>
+        <div class="ticks" id="ticks" aria-hidden="true"></div>
+        <div class="size-row">
+          <button type="button" class="btn quiet" id="volDown" aria-label="Decrease volume by 5 cubic centimetres">− 5</button>
+          <button type="button" class="btn quiet" id="volUp" aria-label="Increase volume by 5 cubic centimetres">+ 5</button>
+          <button type="button" class="btn quiet" id="volReset">Make it solid</button>
+        </div>
+        <dl class="parts" id="parts"></dl>
+        <label class="toggle"><input type="checkbox" id="showZone"> Show where it starts to float</label>
+      </div>
+
+      <div class="card result-card">
+        <div class="drop-row">
+          <button type="button" class="btn primary" id="btnDrop">Drop it in <kbd>D</kbd></button>
+          <div class="seg-group" id="liquids" role="group" aria-label="Liquid">
+            <button type="button" class="seg" data-liq="water">Fresh</button>
+            <button type="button" class="seg" data-liq="sea">Sea</button>
+            <button type="button" class="seg" data-liq="mercury">Mercury</button>
+          </div>
+        </div>
+        <div class="verdict" id="verdict" aria-live="polite"></div>
+        <ol class="explain" id="math"></ol>
+        <label class="toggle"><input type="checkbox" id="showMath" checked> Show the math</label>
+      </div>
+
+      <details class="card ref">
+        <summary>Reference</summary>
+        <table>
+          <thead><tr><th>Material</th><th>g/cm³</th></tr></thead>
+          <tbody id="refBody"></tbody>
+        </table>
+        <table>
+          <thead><tr><th>Liquid</th><th>g/cm³</th></tr></thead>
+          <tbody>
+            <tr><td>Fresh water</td><td>1.00</td></tr>
+            <tr><td>Sea water</td><td>1.025</td></tr>
+            <tr><td>Mercury</td><td>13.6</td></tr>
+          </tbody>
+        </table>
+        <p class="ref-note">Mass m = ρ<sub>material</sub> × V<sub>material</sub>. Average density = m ÷ V<sub>total</sub>.
+          An object floats if its average density is less than the liquid’s. The empty space is sealed, and its mass is treated as zero.</p>
+        <p class="ref-note">Keyboard: <kbd>D</kbd> drop / lift out, <kbd>M</kbd> next material (<kbd>Shift</kbd>+<kbd>M</kbd> back),
+          <kbd>L</kbd> change liquid, <kbd>+</kbd>/<kbd>−</kbd> volume.</p>
+      </details>
+    </aside>
+  </main>
+
+  <script src="js/make-it-float.js"></script>
+</body>
+</html>

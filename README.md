@@ -1,6 +1,13 @@
 # Float or Sink?
 
-A browser-based physics activity on density and buoyancy. Each round a randomly generated
+Browser-based physics activities on density and buoyancy. `index.html` is a menu that links to:
+
+- **Float or Sink?** (`float-or-sink.html`): the prediction game described below.
+- **Make It Float** (`make-it-float.html`): a simulation about mass vs. volume, described further down.
+
+## Float or Sink? (the game)
+
+Each round a randomly generated
 object (sphere, cube, rectangular/triangular prism, cylinder, cone, or square pyramid) hangs
 above a tank. Students predict **Float** or **Sink**. The object then drops in and either bobs to
 its equilibrium depth (submerged fraction = ρ_object / ρ_liquid) or sinks at a speed that grows
@@ -43,18 +50,44 @@ liquid, and later problems keep that liquid until you change it again or pick a 
 
 Keyboard: **F** float, **S** sink, **L** change liquid, **N**/**Enter** next, **1–5** change level.
 
+## Make It Float (the simulation)
+
+Every object holds the same **100 cm³ of material**. A slider sets the object's **total volume**
+(100–2500 cm³); the extra volume is a sealed, empty space in the middle, a scaled copy of the outer
+shape. The mass never changes as the object grows, so its average density m ÷ V falls, and once
+V > m ÷ ρ_liquid it floats. The slider is linear in *volume*, so the object's size grows like a real
+3-D object (as the cube root): going from 100 to 800 cm³ only doubles the radius.
+
+- The tank shows a **cut-away view** (the object sliced in half) so the empty space is visible.
+- **Shapes:** sphere, cube, or cylinder (lying on its side).
+- **Materials** (g/cm³): balsa 0.16, oak 0.75, ironwood 1.26, polypropylene 0.90, HDPE 0.95,
+  polystyrene 1.05, PET 1.38, ice 0.917, concrete 2.40, aluminum 2.70, steel 7.85, lead 11.34, gold 19.3.
+  Changing the material keeps the shape and volume, so only the mass changes.
+- **Liquids:** fresh water, sea water, mercury (buttons, the tank sign, or **L**).
+- **Drop it in / Lift it out** (**D**). Once the object is in the tank, changes to volume, material or liquid
+  take effect live: grow a steel ball and watch it lift off the floor.
+- **Show where it starts to float** colours the slider track and marks the volume where it starts to float.
+  **Show the math** shows the mass, volume and average-density working.
+
+Keyboard: **D** drop/lift, **M** next material (**Shift+M** back), **L** liquid, **+**/**−** volume by 5 cm³.
+
+Very thin walls are drawn at least 3 px thick so they stay visible; the panel shows the true thickness.
+
 ## Hosting on GitHub Pages
 
 It's a static site with no build step:
 
 1. Push this folder to a GitHub repository.
 2. Go to **Settings → Pages**, and set **Source** to *Deploy from a branch*, branch `main`, folder `/ (root)`.
-3. The activity will be live at `https://<user>.github.io/<repo>/`.
+3. The menu will be live at `https://<user>.github.io/<repo>/` (the game moved from `index.html` to `float-or-sink.html`).
 
 To try it locally, just open `index.html` in a browser, or run `python3 -m http.server`.
 
 ## Files
 
-- `index.html`: page layout
-- `css/style.css`: styles (light and dark)
-- `js/app.js`: problem generator, buoyancy physics, liquid-surface waves, and canvas rendering
+- `index.html`, `css/home.css`: activity menu
+- `css/nav.css`: the "All activities" link
+- `float-or-sink.html`: game page layout
+- `css/style.css`: styles (light and dark), shared by all pages
+- `js/app.js`: game problem generator, buoyancy physics, liquid-surface waves, and canvas rendering
+- `make-it-float.html`, `css/make-it-float.css`, `js/make-it-float.js`: the simulation
