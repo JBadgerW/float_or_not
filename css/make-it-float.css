@@ -90,3 +90,6 @@
 }
 .mat-pop b { font-size: 1rem; }
 .mat-pop small { display: block; opacity: .75; margin-top: 2px; }
+
+/* the object is dragged with the pointer, so touches on the tank shouldn't scroll the page */
+#tank { touch-action: none; user-select: none; -webkit-user-select: none; }

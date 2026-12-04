@@ -27,6 +27,10 @@
   const CA = 0.5;            // added-mass coefficient
   const SUBSTEP = 1 / 240;
   const X0 = 400;            // where the object hangs
+  // The hand: dragging the object pulls on it like a stiff spring from the grab point to the pointer.
+  const HAND_W2 = 22;        // spring stiffness per unit mass (1/s²): a sinker hangs ~60 px below the pointer in air
+  const HAND_ZETA = 0.8;     // damping ratio, so the object follows without swinging
+  const HAND_MAX = 240;      // longest pull (px): the hand's force has a limit
 
   // ---------------------------------------------------------------------------
   // The experiment
@@ -173,7 +177,10 @@
   let hookY = 40;
   let cur = null;           // derived quantities for the current settings
 
-  const body = { x: X0, yb: -10, v: 0, w: 0, h: 0, alpha: 1, r: 1, kq: 0, kl: 0, frac: () => 0 };
+  const body = { x: X0, yb: -10, v: 0, vx: 0, w: 0, h: 0, alpha: 1, r: 1, kq: 0, kl: 0, frac: () => 0, handK: HAND_W2 };
+  // While the object is held: the grab point (relative to its centre), the pointer, and the hand's
+  // force per unit mass (px/s²) for the arrow.
+  let grab = null;
   const hangY = () => SURF - HANG_GAP;
 
   function derive() {
@@ -199,10 +206,15 @@
       // grow or shrink about the centre, but never through the floor
       const yc = body.yb - body.h / 2;
       body.yb = Math.min(INNER.bottom, yc + h / 2);
+      body.x = clamp(body.x, INNER.l + w / 2, INNER.r - w / 2);
     }
     body.w = w; body.h = h;
     body.frac = (depth) => cur.shape.frac(depth / h);
     body.r = 1 / cur.ratio; // ρ_liquid / ρ_object
+    // A floater held fully under needs (r − 1) times its weight to hold it there, so the hand's
+    // stiffness scales with that: holding it under stretches the arrow about as far as lifting a
+    // sinker out of the liquid. Within one setup the arrow's length is proportional to the force.
+    body.handK = HAND_W2 * Math.max(1, body.r - 1);
 
     if (cur.floats) {
       // equilibrium depth where submerged fraction = ρ_obj / ρ_liq
@@ -230,19 +242,45 @@
   // Physics: same model as the game, with drag applied implicitly so very light
   // objects (balsa in mercury) stay stable.
   // ---------------------------------------------------------------------------
+  /** The hand's force per unit mass (px/s²): a damped spring from the grab point to the pointer. */
+  function handForce(b) {
+    let dx = grab.px - (b.x + grab.ox), dy = grab.py - (b.yb - b.h / 2 + grab.oy);
+    const d = Math.hypot(dx, dy);
+    if (d > HAND_MAX) { dx *= HAND_MAX / d; dy *= HAND_MAX / d; }
+    const c = 2 * HAND_ZETA * Math.sqrt(b.handK);
+    return { x: b.handK * dx - c * b.vx, y: b.handK * dy - c * b.v, c };
+  }
+
   function stepBody(b, dt) {
     const prevDepth = clamp(b.yb - SURF, 0, b.h);
     const f = b.frac(prevDepth);
     const m = 1 + CA * b.r * f;
-    const a = (G * (1 - b.r * f)) / m;
-    const drag = f > 0 ? (b.kq * Math.abs(b.v) * f + b.kl) / m : 0;
-    b.v = (b.v + a * dt) / (1 + drag * dt);
+    let ax = 0, ay = G * (1 - b.r * f);
+    let damp = 0;
+    if (grab) {
+      // spring part explicit, damping part implicit (stable even for the stiffest hands)
+      const hf = handForce(b);
+      ax += hf.x + hf.c * b.vx; ay += hf.y + hf.c * b.v;
+      damp = hf.c;
+      grab.fx = hf.x; grab.fy = hf.y;
+    }
+    const speed = Math.hypot(b.v, b.vx);
+    const drag = (f > 0 ? b.kq * speed * f + b.kl : 0) + damp;
+    b.v = (b.v + (ay / m) * dt) / (1 + (drag / m) * dt);
+    b.vx = (b.vx + (ax / m) * dt) / (1 + (drag / m) * dt);
     b.yb += b.v * dt;
+    b.x += b.vx * dt;
 
     if (b.yb >= INNER.bottom) {
       b.yb = INNER.bottom;
       if (b.v > 60) { b.v *= -0.12; bottomPuff(b); } else b.v = Math.min(0, b.v);
+      if (!grab) b.vx /= 1 + 4 * dt; // a little friction on the floor
     }
+    const top = b.h + 8; // can't lift it off the top of the picture
+    if (b.yb < top) { b.yb = top; b.v = Math.max(0, b.v); }
+    const lo = INNER.l + b.w / 2, hi = INNER.r - b.w / 2;
+    if (b.x < lo) { b.x = lo; if (b.vx < 0) b.vx *= -0.3; }
+    if (b.x > hi) { b.x = hi; if (b.vx > 0) b.vx *= -0.3; }
     const depth = clamp(b.yb - SURF, 0, b.h);
     if (prevDepth === 0 && depth > 0 && b.v > 0) splash(b);
     if (depth > 0) couple(b, depth);
@@ -313,8 +351,14 @@
   function couple(b, depth) {
     if (depth >= b.h + 5) return;
     for (let i = 0; i < NW; i++) {
-      const dx = Math.abs(wx(i) - b.x) - b.w / 2;
-      if (dx > -4 && dx < 22) wv[i] += b.v * SUBSTEP * 1.6 * (1 - Math.max(0, dx) / 22);
+      const side = wx(i) - b.x;
+      const dx = Math.abs(side) - b.w / 2;
+      if (dx > -4 && dx < 22) {
+        const fall = 1 - Math.max(0, dx) / 22;
+        wv[i] += b.v * SUBSTEP * 1.6 * fall;
+        // moving sideways piles liquid up ahead and leaves a dip behind
+        wv[i] -= Math.sign(side) * b.vx * SUBSTEP * 1.2 * fall;
+      }
     }
   }
 
@@ -518,6 +562,11 @@
     ctx.font = '600 14px system-ui, sans-serif';
     ctx.fillStyle = '#2b3242';
     ctx.fillText(`${matName(cur.mat)} ${cur.shape.name.toLowerCase()}, cut in half`, 24, 64);
+    ctx.font = 'italic 12px system-ui, sans-serif';
+    ctx.fillStyle = '#5a6478';
+    ctx.textAlign = 'right';
+    ctx.fillText('drag the object to push it around', W - 24, 64);
+    ctx.textAlign = 'left';
   }
 
   let plaqueRect = null, plaqueHover = false;
@@ -595,7 +644,7 @@
   }
 
   function drawCrane() {
-    const x = body.x;
+    const x = X0;
     ctx.fillStyle = '#4c5462';
     ctx.beginPath(); ctx.roundRect(x - 16, RAIL_Y - 8, 32, 16, 3); ctx.fill();
     ctx.strokeStyle = '#3c424d'; ctx.lineWidth = 1.5;
@@ -609,6 +658,42 @@
     ctx.lineCap = 'butt';
   }
 
+  /** The hand's push: an arrow from the object's centre, as long as the pull (force ÷ stiffness). */
+  function drawPush() {
+    if (!grab || grab.fx == null) return;
+    const cx = body.x, cy = body.yb - body.h / 2;
+    const dx = grab.fx / body.handK, dy = grab.fy / body.handK;
+    const len = Math.hypot(dx, dy);
+    ctx.save();
+    // where the hand holds the object
+    ctx.beginPath(); ctx.arc(body.x + grab.ox, cy + grab.oy, 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fill();
+    ctx.strokeStyle = '#c2410c'; ctx.lineWidth = 1.5; ctx.stroke();
+    if (len < 4) {
+      ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#ea580c'; ctx.fill();
+      ctx.restore();
+      return;
+    }
+    const ux = dx / len, uy = dy / len;
+    const head = Math.min(16, len * 0.6);
+    const ex = cx + dx, ey = cy + dy, bx = ex - ux * head, by = ey - uy * head;
+    const path = () => {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy); ctx.lineTo(bx, by);
+      ctx.moveTo(ex, ey);
+      ctx.lineTo(bx - uy * head * 0.55, by + ux * head * 0.55);
+      ctx.lineTo(bx + uy * head * 0.55, by - ux * head * 0.55);
+      ctx.closePath();
+    };
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    path(); ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 8; ctx.stroke();
+    path(); ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.fillStyle = '#ea580c'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
   function render() {
     ctx.clearRect(0, 0, W, H);
     drawBackground();
@@ -616,6 +701,7 @@
     drawBody(body);
     drawLiquid();
     drawTankFront();
+    drawPush();
   }
 
   // ---------------------------------------------------------------------------
@@ -702,7 +788,11 @@
   // ---------------------------------------------------------------------------
   // Actions
   // ---------------------------------------------------------------------------
-  function setState(s) { state = s; stateT = 0; renderUI(); }
+  function setState(s) {
+    state = s; stateT = 0;
+    if (s !== 'in') endGrab();
+    renderUI();
+  }
 
   function setVolume(v) {
     const nv = clamp(Math.round(v), V_MIN, V_MAX);
@@ -759,7 +849,7 @@
         body.alpha = Math.max(0, 1 - stateT / 0.4);
         hookY += (40 - hookY) * Math.min(1, dt * 3);
         if (stateT >= 0.45) {
-          body.alpha = 1; body.v = 0; body.yb = -10; hookY = body.yb - body.h - 8;
+          body.alpha = 1; body.v = 0; body.vx = 0; body.x = X0; body.yb = -10; hookY = body.yb - body.h - 8;
           setState('lowering');
         }
         break;
@@ -833,11 +923,56 @@
     return x >= plaqueRect.x && x <= plaqueRect.x + plaqueRect.w && y >= plaqueRect.y && y <= plaqueRect.y + plaqueRect.h;
   };
   canvas.addEventListener('click', (e) => { if (onPlaque(e)) cycleLiquid(); });
-  canvas.addEventListener('mousemove', (e) => {
-    plaqueHover = onPlaque(e);
-    canvas.style.cursor = plaqueHover ? 'pointer' : '';
+
+  /** Is the scene point on the object? Returns the offset from its centre, or null. */
+  function onBody(p) {
+    if (state === 'leaving' || body.h <= 0) return null;
+    const ox = p.x - body.x, oy = p.y - (body.yb - body.h / 2);
+    const pad = 4; // a little slack for small objects and fingers
+    const hit = shapeKey === 'sphere'
+      ? Math.hypot(ox, oy) <= body.w / 2 + pad
+      : Math.abs(ox) <= body.w / 2 + pad && Math.abs(oy) <= body.h / 2 + pad;
+    return hit ? { ox: clamp(ox, -body.w / 2, body.w / 2), oy: clamp(oy, -body.h / 2, body.h / 2) } : null;
+  }
+
+  function endGrab() {
+    if (!grab) return;
+    if (canvas.hasPointerCapture?.(grab.id)) canvas.releasePointerCapture(grab.id);
+    grab = null;
+    canvas.style.cursor = '';
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || grab) return;
+    const p = toScene(e);
+    const hit = onBody(p);
+    if (!hit) return;
+    e.preventDefault();
+    if (state !== 'in') {
+      // take it off the hook
+      dropQueued = false; body.v = 0; body.vx = 0;
+      setState('in');
+    }
+    grab = { id: e.pointerId, ox: hit.ox, oy: hit.oy, px: p.x, py: p.y, fx: null, fy: null };
+    canvas.setPointerCapture(e.pointerId);
+    canvas.style.cursor = 'grabbing';
   });
-  canvas.addEventListener('mouseleave', () => { plaqueHover = false; canvas.style.cursor = ''; });
+  canvas.addEventListener('pointermove', (e) => {
+    if (grab && e.pointerId === grab.id) {
+      const p = toScene(e);
+      grab.px = p.x; grab.py = p.y;
+      return;
+    }
+    if (e.pointerType !== 'mouse') return;
+    plaqueHover = onPlaque(e);
+    canvas.style.cursor = plaqueHover ? 'pointer' : onBody(toScene(e)) ? 'grab' : '';
+  });
+  const letGo = (e) => { if (grab && e.pointerId === grab.id) endGrab(); };
+  canvas.addEventListener('pointerup', letGo);
+  canvas.addEventListener('pointercancel', letGo);
+  canvas.addEventListener('lostpointercapture', letGo);
+  window.addEventListener('blur', endGrab);
+  canvas.addEventListener('mouseleave', () => { plaqueHover = false; if (!grab) canvas.style.cursor = ''; });
 
   window.MakeItFloat = { MATERIALS, SHAPES, LIQUIDS, derive: () => cur, body };
 

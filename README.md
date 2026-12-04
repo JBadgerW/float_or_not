@@ -71,6 +71,13 @@ V > m ÷ ρ_liquid it floats. The slider is linear in *volume*, so the object's 
   It always starts in fresh water.
 - **Drop it in / Lift it out** (**D**). Once the object is in the tank, changes to volume, material or liquid
   take effect live: grow a steel ball and watch it lift off the floor.
+- **Drag the object** anywhere in the tank (it also takes it off the hook). Click and hold anywhere on it and
+  an orange **force arrow** appears at its centre: the farther you drag, the longer the arrow and the harder
+  the push (a damped spring from the grab point to the pointer). Let go and buoyancy and gravity take over
+  again: floaters bob back up, sinkers fall, and a neutrally buoyant object hovers where you left it.
+  A sinker hangs a little *less* far below the pointer once it is under the liquid, and a floater needs a
+  downward push to hold it under. The hand's stiffness scales with how strongly a floater pushes back
+  (ρ_liquid ÷ ρ_object − 1), so within one setup the arrow's length is proportional to the force.
 - The **Reference** panel holds the working (mass, volume, average density, comparison with the liquid),
   the object's dimensions and wall thickness, and the liquid densities.
 
