@@ -48,8 +48,10 @@
         </div>
         <div class="ticks" id="ticks" aria-hidden="true"></div>
         <div class="size-row">
-          <button type="button" class="btn quiet" id="volDown" aria-label="Decrease volume by 5 cubic centimetres">− 5</button>
-          <button type="button" class="btn quiet" id="volUp" aria-label="Increase volume by 5 cubic centimetres">+ 5</button>
+          <button type="button" class="btn quiet" data-step="-5" aria-label="Decrease volume by 5 cubic centimetres">− 5</button>
+          <button type="button" class="btn quiet" data-step="-1" aria-label="Decrease volume by 1 cubic centimetre">− 1</button>
+          <button type="button" class="btn quiet" data-step="1" aria-label="Increase volume by 1 cubic centimetre">+ 1</button>
+          <button type="button" class="btn quiet" data-step="5" aria-label="Increase volume by 5 cubic centimetres">+ 5</button>
           <button type="button" class="btn quiet" id="volReset">Make it solid</button>
         </div>
       </div>

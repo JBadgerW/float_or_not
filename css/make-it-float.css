@@ -55,8 +55,8 @@
 .ticks { position: relative; height: 18px; margin: 0 12px; font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ticks span { position: absolute; transform: translateX(-50%); }
 
-.size-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
-.size-row .btn.quiet { padding: 5px 12px; }
+.size-row { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 10px; }
+.size-row .btn.quiet { padding: 5px 9px; }
 #volReset { margin-left: auto; }
 
 .parts {

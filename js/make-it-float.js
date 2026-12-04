@@ -711,7 +711,7 @@
   const el = {
     materials: $('materials'), vol: $('vol'), volOut: $('volOut'), massOut: $('massOut'), ticks: $('ticks'),
     parts: $('parts'), btnDrop: $('btnDrop'), math: $('math'), matPop: $('matPop'),
-    volDown: $('volDown'), volUp: $('volUp'), volReset: $('volReset'),
+    volReset: $('volReset'),
   };
   el.vol.min = V_MIN; el.vol.max = V_MAX;
 
@@ -885,8 +885,9 @@
   for (const b of document.querySelectorAll('#shapes button')) b.addEventListener('click', () => setShape(b.dataset.shape));
   for (const b of document.querySelectorAll('#liquids .seg')) b.addEventListener('click', () => setLiquid(b.dataset.liq));
   el.vol.addEventListener('input', () => setVolume(+el.vol.value));
-  el.volDown.addEventListener('click', () => setVolume(vol - 5));
-  el.volUp.addEventListener('click', () => setVolume(vol + 5));
+  for (const b of document.querySelectorAll('.size-row [data-step]')) {
+    b.addEventListener('click', () => setVolume(vol + +b.dataset.step));
+  }
   el.volReset.addEventListener('click', () => setVolume(V_MIN));
   el.btnDrop.addEventListener('click', dropOrLift);
 

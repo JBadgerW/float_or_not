@@ -82,6 +82,7 @@ V > m ÷ ρ_liquid it floats. The slider is linear in *volume*, so the object's 
   the object's dimensions and wall thickness, and the liquid densities.
 
 Keyboard: **D** drop/lift, **M** next material (**Shift+M** back), **L** liquid, **+**/**−** volume by 5 cm³.
+The **−5 / −1 / +1 / +5** buttons step the volume for fine adjustments near the tipping point.
 
 Very thin walls are drawn at least 3 px thick so they stay visible; the panel shows the true thickness.
 
