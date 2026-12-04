@@ -3,7 +3,7 @@
 Browser-based physics activities on density and buoyancy. `index.html` is a menu that links to:
 
 - **Float or Sink?** (`float-or-sink.html`): the prediction game described below.
-- **Make It Float** (`make-it-float.html`): a simulation about mass vs. volume, described further down.
+- **Make It Float, Sink, or Hover** (`make-it-float.html`): a simulation about mass vs. volume, described further down.
 
 ## Float or Sink? (the game)
 
@@ -51,7 +51,7 @@ after the page loads is always in fresh water.
 
 Keyboard: **F** float, **S** sink, **L** change liquid, **N**/**Enter** next, **1–5** change level.
 
-## Make It Float (the simulation)
+## Make It Float, Sink, or Hover (the simulation)
 
 Every object holds the same **100 cm³ of material**. A slider sets the object's **total volume**
 (100–2500 cm³); the extra volume is a sealed, empty space in the middle, a scaled copy of the outer

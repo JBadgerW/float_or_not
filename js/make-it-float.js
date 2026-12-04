@@ -1,4 +1,4 @@
-/* Make It Float: a buoyancy simulation about mass vs. volume.
+/* Make It Float, Sink, or Hover: a buoyancy simulation about mass vs. volume.
  *
  * Every object is made of the same 100 cm³ of material. The slider sets the
  * object's TOTAL volume (linearly, in cm³); the extra volume is a sealed, empty
